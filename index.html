@@ -69,14 +69,14 @@ h1{font-size:clamp(44px,5.8vw,108px);line-height:.95;letter-spacing:-.035em;marg
       <button class="mode" data-mode="prep" style="--c:#a8442f"><span>Meeting Prep practice<small data-best="prep" data-t="Spot mistakes, finish buzzwords"></small></span><kbd>4</kbd></button>
       <button class="mode" id="cfgo" style="--c:#fffdf8;--t:#1d2430"><span>Settings<small id="cfgs"></small></span><kbd>S</kbd></button>
     </div>
-    <p class="foot"><span id="rank"></span><span>Version 28 Dec, 00:42</span></p>
+    <p class="foot"><span id="rank"></span><span>Version 28 Dec, 13:51</span></p>
     </div>
     <section id="cfg" aria-labelledby="cfgh" hidden>
     <div class="cfgt"><h1 id="cfgh">Settings</h1><button class="btn go" id="cfgx">Done (Esc)</button></div>
     <div class="panel">
       <h2>Game</h2><div class="set">
         <div class="seg">Practice<div><button data-set="len" data-v="30">30s</button><button data-set="len" data-v="60">60s</button><button data-set="len" data-v="90">90s</button><button data-set="len" data-v="0">No limit</button></div></div>
-        <button class="tog" data-set="hints">Show the keys in the Excel speedrun</button>
+        <button class="tog" data-set="hints">Always show the keys in the Excel speedrun</button>
       </div>
       <h2>Screen</h2><div class="set">
         <div class="seg"><div><button data-set="view" data-v="wide">Wide</button><button data-set="view" data-v="tall">Vertical</button></div></div>
@@ -601,14 +601,20 @@ const KIND={
  right:(n,tg)=>({ops:['fillRight'],alts:['copy','pastefm','paste','refill'],own:ALK,lead:'c',strict:1,fine:(x,r,c)=>{const a=tg(),s=cur.sh.rows[r].c[a.c1];return c===a.c1||!!s.f&&x.f===shf(s.f,0,c-a.c1)},every:1,cmd:[{l:'Fill right',...chord('Ctrl','R')}]}),
  /* Go To Special: pick only the formulas (or only the typed values) in the area, then Delete */
  only:(k,tg)=>{const F=k==='gotoF',n=()=>cellsOf(tg()).filter(x=>!blank(x)&&!!x.f!==F).length,keep=n();return{ops:['clear'],alts:[k,'box:gts'],lists:{gts:k},own:VF,whole:1,okp:(b,a)=>blank(a)&&!!b.f===F,cmd:[{l:F?'Pick just the formulas':'Pick just the typed values',...seq('H','F','D',F?'U':'N'),spec:k},{l:'Delete them',...chord('Del')}],chk:()=>n()===keep&&cellsOf(tg()).every(x=>blank(x)||!!x.f!==F),miss:{clear:F?'That took typed numbers too. Pick just the formulas first':'That took formulas too. Pick just the typed values first',clrall:'That took the formatting too. Delete keeps it'}}}};
-function fixOf(kind,t,tg,n,o){const T=KIND[kind](n,tg),every=T.every,K={kind,t,full:tg,okp:(b,a,k,r,c)=>T.fine(a,r,c),chk:()=>{let y=true;eachCell(tg(),(x,r,c)=>{if((every||!blank(x))&&!T.fine(x,r,c))y=false});return y},...T,...o};
+/* What the player is told to do. The range is shown beside it and outlined on the sheet, so only say the action. */
+const SAY={bold:'Make bold',italic:'Make italic',under:'Underline',strike:'Strike through',fill:n=>`Make the fill ${n}`,nofill:'Remove the fill colour',text:n=>`Make the font colour ${n}`,size:n=>`Make the font size ${n}`,font:n=>`Change the font to ${n}`,
+ left:'Left-align',centre:'Centre',rightal:'Right-align',indent:'Indent',wrap:'Wrap the text',top:'Add a top border',bottom:'Add a bottom border',box:'Add an outside border',
+ date:(n,a)=>one1(a)?'Format as a date':'Format as dates',time:'Format as times',money:'Format in pounds',pct:(n,a)=>one1(a)?'Format as a percentage':'Format as percentages',comma:'Add commas',decs:n=>n?'Show one decimal place':'Show no decimal places',
+ today:'Enter today’s date',wipe:'Clear everything, formatting too',strip:'Clear just the formatting',empty:'Delete the contents, keep the formatting',only:k=>k==='gotoF'?'Delete just the formulas':'Delete just the typed numbers',
+ sum:(n,a)=>a.c2>a.c1?'Sum the columns above':'Sum the column above',down:'Copy the formula down',right:'Copy the formula across'};
+function fixOf(kind,tg,n,o){const T=KIND[kind](n,tg),every=T.every,w=SAY[kind],K={kind,t:typeof w==='function'?w(n,tg()):w,full:tg,okp:(b,a,k,r,c)=>T.fine(a,r,c),chk:()=>{let y=true;eachCell(tg(),(x,r,c)=>{if((every||!blank(x))&&!T.fine(x,r,c))y=false});return y},...T,...o};
  /* the part still to do, so the guide carries on from whatever has been done already */
  if(!K.tgt)K.tgt=()=>{const a=tg();if(K.whole||!K.fine)return a;let o=null;eachCell(a,(x,r,c)=>{if((every||!blank(x))&&!K.fine(x,r,c))o=o?{r1:Math.min(o.r1,r),r2:Math.max(o.r2,r),c1:Math.min(o.c1,c),c2:Math.max(o.c2,c)}:{r1:r,r2:r,c1:c,c2:c}});if(!o)return a;if(K.lead==='r')o.r1=a.r1===o.r1?o.r1:o.r1-1;if(K.lead==='c')o.c1=a.c1===o.c1?o.c1:o.c1-1;return o};
  const a=K.tgt();K.type=K.type||(one1(a)?'cell':'rng');K.fluid=!o||!o.type;return K}
 /* Copy from one place, paste values (v) or formats (f) in another. The job has two halves, and phase() swaps
    its target, keys and actions once something useful is on the clipboard. */
 const PMISS={v:{paste:'That brought the formulas and formatting along. Paste just the values',pastefm:'That pasted the formulas. Paste just the values',pastef:'That pasted the formatting. This one wants the values'},f:{paste:'That brought the contents along too. Paste just the formats',pastefm:'That pasted the formulas. Paste just the formats',pastev:'That pasted the values. This one wants the formats'}};
-function pasteJob(t,src,dst,kind,o){const far=!same(src(),dst()),dlg=XRN()<.4,F=kind==='f',at=(r,c)=>{const s=src(),d=dst();return[s.r1+(r-d.r1)%(s.r2-s.r1+1),s.c1+(c-d.c1)%(s.c2-s.c1+1)]},from=(r,c)=>{const[a,b]=at(r,c);return cur.sh.rows[a].c[b]};
+function pasteJob(src,dst,kind,o){const far=!same(src(),dst()),t=kind==='f'?'Copy just the formatting':far?'Copy just the values':'Replace the formulas with plain values',dlg=XRN()<.4,F=kind==='f',at=(r,c)=>{const s=src(),d=dst();return[s.r1+(r-d.r1)%(s.r2-s.r1+1),s.c1+(c-d.c1)%(s.c2-s.c1+1)]},from=(r,c)=>{const[a,b]=at(r,c);return cur.sh.rows[a].c[b]};
  const f={t,src,dst,far,pop:'paste'+kind,dlg,miss:PMISS[kind],type:'rng',tgt:src,full:dst,ops:['copy'],alts:F?['painter']:[],cmd:[],own:F?FMK:VF,want:[],from,
   fine:F?(x,r,c)=>lookOf(x)===lookOf(from(r,c)):(x,r,c)=>!x.f&&x.v!==''&&x.v===f.want[r*COLS+c],
   okp:F?(b,a,k,r,c)=>a[k]===from(r,c)[k]:(b,a,k,r,c)=>f.fine(a,r,c),
@@ -623,34 +629,33 @@ function mkFix(k,S){
  /* stray notes carry a mark, so they can be found wherever a deleted row or column leaves them */
  const marked=m=>()=>{let o=null;S().rows.forEach((R,r)=>R.c.forEach((x,c)=>{if(x[m])o=o?{...o,r2:r}:{r1:r,r2:r,c1:c,c2:c}}));return o};
  const F={
- unmerge:()=>({t:'Unmerge the title in A1',type:'cell',loose:1,col0:1,tgt:()=>({r1:0,r2:0,c1:0,c2:0}),ops:['unmerge'],cmd:[{l:'Unmerge',...seq('H','M','U')}],chk:()=>S().rows[0].c[0].m<2}),
- junk:()=>{const v=S0().rows.flatMap(r=>r.c).find(x=>x.junk).v,t=marked('junk');return{...fixOf('wipe',`Delete the “${v}” note in ${A1(t().r1,t().c1)}`,t),fine:blank,chk:()=>cellsOf(t()).every(blank),ops:['clear'],alts:['clrall'],type:'cell',tgt:t,cmd:[{l:'Clear it',...chord('Del')}]}},
- scrap:()=>fixOf('wipe','Clear the stray notes beside the table, colours and all',marked('scrap')),
- wreck:()=>fixOf('strip','Clear the formatting from every item row, not the header or total',items),
- delcol:()=>({t:'Delete the whole “old v2” column',type:'col',tgt:()=>({r1:0,r2:ROWS-1,c1:ci('junkcol'),c2:ci('junkcol')}),ops:['delCol'],alts:['box:del'],lists:{del:'delCol'},cmd:[{l:'Delete it',...chord('Ctrl','−')}],chk:()=>ci('junkcol')<0}),
- delrow:()=>({t:'Delete the whole empty row inside the table',type:'row',tgt:()=>({r1:ri('junkrow'),r2:ri('junkrow'),c1:0,c2:COLS-1}),ops:['delRow'],alts:['box:del'],lists:{del:'delRow'},cmd:[{l:'Delete it',...chord('Ctrl','−')}],chk:()=>ri('junkrow')<0}),
- neon:()=>fixOf('nofill',`Remove the neon fill from the “${S().rows[ri(S().neon)].c[0].v}” row`,()=>box(ri(S().neon),ri(S().neon),'label','gr')),
- comic:()=>fixOf('font','Change the font of every item row to Calibri',items,'Calibri'),
- fit:()=>{const tg=()=>({r1:ri('hdr'),r2:ri('total'),c1:0,c2:0});return{t:'AutoFit column A to the table, not the title or source note',type:'rng',tgt:tg,ops:['autofit'],cmd:[{l:'AutoFit',...seq('H','O','I')}],chk:()=>S().cols[0].w===Math.max(...cellsOf(tg()).map(textW))}},
- autosum:()=>fixOf('sum','Add up 2024, 2025 and 2026 in the total row',tn,()=>I()[0]),
- gfill:()=>fixOf('down','Copy the Growth formula down to the last item, not the total',()=>box(I()[0],I()[5],'gr','gr')),
- comma:()=>fixOf('comma','Put commas in the 2024 to 2026 numbers, total row too',nums),
- dec0:()=>fixOf('decs','Show the 2024 to 2026 numbers with no decimals, total row too',nums,0),
- pct:()=>fixOf('pct','Show the Growth column as percentages, total row too',gr),
- dec1:()=>fixOf('decs','Show the Growth column to one decimal place, total row too',gr,1),
- hbold:()=>fixOf('bold','Make the header row bold',hdr),
- hfill:()=>fixOf('fill','Fill the header row Dark Blue',hdr,'Dark Blue',{strict:0}),
- hwhite:()=>fixOf('text','Give the header row a White font colour',hdr,'White'),
- halign:()=>fixOf('rightal','Right-align the year headings and the Growth heading',()=>box(ri('hdr'),ri('hdr'),'y1','gr')),
- tbold:()=>fixOf('bold','Make the total row bold',tot),
- tborder:()=>fixOf('top','Put a border along the top of the total row',tot),
- note:()=>fixOf('italic','Put the source note under the table in italics',()=>({r1:ri('note'),r2:ri('note'),c1:0,c2:0})),
- values:()=>pasteJob('Replace the formulas in the annual totals with plain values',tn,tn,'v'),
- match:()=>{const row=d=>()=>box(ri('i'+(S().odd-d)),ri('i'+(S().odd-d)),'label','gr');return pasteJob(`Give the “${S().rows[ri('i'+S().odd)].c[0].v.replace(/[“”]/g,'')}” row the same format as the row above`,row(1),row(0),'f')},
- filter:()=>({t:'Add filters to the header row',type:'cell',tgt:()=>({r1:ri('hdr'),r2:ri('hdr'),c1:0,c2:0}),loose:1,ops:['filter'],cmd:[{l:'Filter',...chord('Ctrl','Shift','L')}],chk:()=>S().filter===ri('hdr')+1}),
- freeze:()=>({t:`Freeze the rows above ${A1(I()[0],0)}, the first item`,type:'cell',tgt:()=>({r1:I()[0],r2:I()[0],c1:0,c2:0}),loose:1,col0:1,ops:['freeze'],cmd:[{l:'Freeze panes',...seq('W','F','F')}],chk:()=>S().freeze===I()[0]}),
+ unmerge:()=>({t:'Unmerge the cells',type:'cell',loose:1,col0:1,tgt:()=>({r1:0,r2:0,c1:0,c2:0}),ops:['unmerge'],cmd:[{l:'Unmerge',...seq('H','M','U')}],chk:()=>S().rows[0].c[0].m<2}),
+ junk:()=>{const t=marked('junk');return{...fixOf('wipe',t),t:'Delete the note',fine:blank,chk:()=>cellsOf(t()).every(blank),ops:['clear'],alts:['clrall'],type:'cell',tgt:t,cmd:[{l:'Clear it',...chord('Del')}]}},
+ scrap:()=>fixOf('wipe',marked('scrap')),
+ wreck:()=>fixOf('strip',items),
+ delcol:()=>({t:'Delete the whole column',type:'col',tgt:()=>({r1:0,r2:ROWS-1,c1:ci('junkcol'),c2:ci('junkcol')}),ops:['delCol'],alts:['box:del'],lists:{del:'delCol'},cmd:[{l:'Delete it',...chord('Ctrl','−')}],chk:()=>ci('junkcol')<0}),
+ delrow:()=>({t:'Delete the whole row',type:'row',tgt:()=>({r1:ri('junkrow'),r2:ri('junkrow'),c1:0,c2:COLS-1}),ops:['delRow'],alts:['box:del'],lists:{del:'delRow'},cmd:[{l:'Delete it',...chord('Ctrl','−')}],chk:()=>ri('junkrow')<0}),
+ neon:()=>fixOf('nofill',()=>box(ri(S().neon),ri(S().neon),'label','gr')),
+ comic:()=>fixOf('font',items,'Calibri'),
+ fit:()=>{const tg=()=>({r1:ri('hdr'),r2:ri('total'),c1:0,c2:0});return{t:'AutoFit the column width',type:'rng',tgt:tg,ops:['autofit'],cmd:[{l:'AutoFit',...seq('H','O','I')}],chk:()=>S().cols[0].w===Math.max(...cellsOf(tg()).map(textW))}},
+ autosum:()=>fixOf('sum',tn,()=>I()[0]),
+ gfill:()=>fixOf('down',()=>box(I()[0],I()[5],'gr','gr')),
+ comma:()=>fixOf('comma',nums),
+ dec0:()=>fixOf('decs',nums,0),
+ pct:()=>fixOf('pct',gr),
+ dec1:()=>fixOf('decs',gr,1),
+ hbold:()=>fixOf('bold',hdr),
+ hfill:()=>fixOf('fill',hdr,'Dark Blue',{strict:0}),
+ hwhite:()=>fixOf('text',hdr,'White'),
+ halign:()=>fixOf('rightal',()=>box(ri('hdr'),ri('hdr'),'y1','gr')),
+ tbold:()=>fixOf('bold',tot),
+ tborder:()=>fixOf('top',tot),
+ note:()=>fixOf('italic',()=>({r1:ri('note'),r2:ri('note'),c1:0,c2:0})),
+ values:()=>pasteJob(tn,tn,'v'),
+ match:()=>{const row=d=>()=>box(ri('i'+(S().odd-d)),ri('i'+(S().odd-d)),'label','gr');return pasteJob(row(1),row(0),'f')},
+ filter:()=>({t:'Add filters',type:'cell',tgt:()=>({r1:ri('hdr'),r2:ri('hdr'),c1:0,c2:0}),loose:1,ops:['filter'],cmd:[{l:'Filter',...chord('Ctrl','Shift','L')}],chk:()=>S().filter===ri('hdr')+1}),
+ freeze:()=>({t:'Freeze the rows above',type:'cell',tgt:()=>({r1:I()[0],r2:I()[0],c1:0,c2:0}),loose:1,col0:1,ops:['freeze'],cmd:[{l:'Freeze panes',...seq('W','F','F')}],chk:()=>S().freeze===I()[0]}),
  grid:()=>({t:'Turn off the gridlines',type:'any',tgt:()=>null,ops:['grid'],cmd:[{l:'Gridlines off',...seq('W','V','G')}],chk:()=>!S().grid})};
- function S0(){return S()||mkFix.tmp}
  return{k,make:F[k],ok:false}}
 
 /* ================= the workbook the player drives ================= */
@@ -660,8 +665,8 @@ class Excel{
  constructor(emit,o){this.emit=emit||(()=>{});this.seed=o&&o.seed;this.last=null;this.spec=null;if(this.seed!=null)XRN=seeded(this.seed);
   /* every scene once, with a table after every second one, starting anywhere */
   const T=xshuf(TPL);this.order=xshuf(o&&o.scene?SCENES.filter(x=>x.tab===o.scene):[...SCENES,...T.slice(0,5)]);if(this.seed==null){if(this.order[0].tab===Excel.first&&this.order.length>1)this.order.push(this.order.shift());Excel.first=this.order[0].tab}XRN=Math.random;this.n=0;this.close();this.edit=null;this.clip=null;this.wait=null;this.newSheet()}
- newSheet(){this.n++;const t=this.order[(this.n-1)%this.order.length];if(this.seed!=null)XRN=seeded(this.seed*31+this.n);const{sh,jobs}=t.make?t.make():makeSheet(this.n,t);if(t.make)sh.grid=jobs.some(f=>f.k==='grid');const first=jobs[jobs.length-1].k==='grid'&&XRN()<.35;this.head=t.head||'Format the sheet properly';this.last=null;this.spec=null;this.sh=sh;cur.sh=sh;this.fixes=jobs.map(f=>Object.assign(f,f.make()));if(first)this.fixes.unshift(this.fixes.pop());XRN=Math.random;
-  this.before=JSON.parse(JSON.stringify(sh));this.close();this.edit=null;this.opts=null;this.clip=null;this.wait=null;this.hist=[];this.ext=0;this.sel={ar:0,ac:0,r:0,c:0,full:null};this.arm()}
+ newSheet(){this.n++;const t=this.order[(this.n-1)%this.order.length];if(this.seed!=null)XRN=seeded(this.seed*31+this.n);const{sh,jobs}=t.make?t.make():makeSheet(this.n,t);if(t.make)sh.grid=jobs.some(f=>f.k==='grid');const first=jobs[jobs.length-1].k==='grid'&&XRN()<.35;this.last=null;this.spec=null;this.sh=sh;cur.sh=sh;this.fixes=jobs.map(f=>Object.assign(f,f.make()));if(first)this.fixes.unshift(this.fixes.pop());XRN=Math.random;
+  this.before=JSON.parse(JSON.stringify(sh));this.close();this.edit=null;this.opts=null;this.clip=null;this.wait=null;this.hist=[];this.ext=0;/* which sheet tab the arrow keys are on, after F6 */this.ti=null;this.sel={ar:0,ac:0,r:0,c:0,full:null};this.arm()}
  close(){this.path=null;this.mode=null;this.typed='';this.pi=0;this.li=0;this.mi=-1;this.moved=0;this.sep=0}
  use(){cur.sh=this.sh}
  get fix(){return this.wait?null:this.fixes.find(f=>!f.ok)||null}
@@ -740,9 +745,11 @@ class Excel{
  findMenu(p,set){const Q=[[p,this.menuNode(p)]];while(Q.length){const[k,n]=Q.shift();if(!n)continue;if(n.op&&set.has(n.op))return{keys:k,node:n};for(const[a,q]of Object.entries(n.kids||{}))if(!q.old||p.length)Q.push([[...k,a],q])}return null}
  /* ---- what to press next: the list of steps, with the live one filled in ---- */
  guide(){this.use();
-  if(this.wait==='tab')return{t:'Sheet done. Next tab!',where:'',steps:[{l:'Next sheet',caps:['Ctrl','PgDn'],sep:'+',st:'now',next:{key:'PgDn',ctrl:true}}],live:0,tgt:null};
+  /* on to the next sheet: Ctrl+PgDn where the page gets that key, otherwise F6 to the sheet tabs, as in Excel. Either works */
+  if(this.wait==='tab'){const live=this.ti==null?0:this.ti===1?2:1,t=`Sheet done. Move to the next sheet, “${this.tabs[1]}”`;if(this.pgdn&&!live)return{t,where:'',steps:[{l:'Next sheet',caps:['Ctrl','PgDn'],sep:'+',st:'now',next:{key:'PgDn',ctrl:true}}],live:0,tgt:null};
+   return{t,where:'',steps:[['Go to the sheet tabs','F6'],['Next tab','Right'],['Open it','Enter']].map(([l,key],i)=>({l,caps:[key],sep:'+',st:i<live?'done':i===live?'now':'todo',next:{key}})),live,tgt:null}}
   const f=this.fix;if(!f)return null;const cmd=this.cmdOf(f),t=f.tgt(),A=A1,steps=[],sOK=this.selOK(f),by=this.beside(f),gone=this.lones(f),real=sOK||by||this.partOK(f),/* deleting the whole column would do, but nothing else would from here */ away=!real&&(this.path!==null||this.mode==='del')&&gone.length>0,fits=real||away;
-  const where=!t?'':f.type==='row'?'Row '+(t.r1+1):f.type==='col'?'Column '+LET[t.c1]:A1s(f.full&&f.full()||t);
+  const where=this.areaOf(f);
   const nOK=sOK||f.type!=='cell'&&this.navOK(f);let live=-1;if(f.src&&this.held(f))steps.push({l:'Copied '+A1s(this.clip),done:true});const at0=steps.length;
   if(f.need.nav||!nOK){const s={l:f.type==='row'?'Go to row '+(t.r1+1):f.type==='col'?'Go to column '+LET[t.c1]:'Go to '+A(t.r1,t.c1)};if(!nOK){const p=this.route([this.sel.ar,this.sel.ac],(r,c)=>f.type==='row'?r===t.r1:f.type==='col'?c===t.c1:r===t.r1&&c===t.c1);s.moves=this.pack(p);if(!p.length&&t){s.moves=[{key:'Left',n:1}]}}s.done=nOK;steps.push(s)}
   if(f.need.sel||!sOK&&f.type!=='cell'&&f.type!=='any'){const s={done:sOK};if(f.type==='row'){s.l='Select the whole row';s.caps=['Shift','Space'];s.sep='+';s.next={key:'Space',shift:true}}else if(f.type==='col'){s.l='Select the whole column';s.caps=['Ctrl','Space'];s.sep='+';s.next={key:'Space',ctrl:true}}
@@ -781,7 +788,10 @@ class Excel{
    else if(g.caps){if(g.caps[0]==='Alt')g.next={key:'Alt'};else if(g.sep==='>')g.next={key:g.caps[Math.min(g.at||0,g.caps.length-1)]};else{const k=g.caps[g.caps.length-1];g.next={key:k==='−'?'-':k,ctrl:g.caps.includes('Ctrl'),shift:g.caps.includes('Shift'),alt:g.caps.includes('Alt')}}}}
   /* the walk to where it gets pasted counts towards the best possible number of keys */
   let extra=0;if(f.src&&f.far&&!this.held(f)){const s=f.src(),d=f.dst(),w=s.c2-s.c1===d.c2-d.c1?d.c1:d.c2,h=s.r2-s.r1===d.r2-d.r1?d.r1:d.r2,n=p=>this.pack(p).reduce((a,m)=>a+m.n,0);extra=n(this.route([s.r1,s.c1],(r,c)=>r===d.r1&&c===d.c1))+n(this.route([d.r1,d.c1],(r,c)=>r===h&&c===w))}
-  return{t:f.t,where:f.src&&f.far?A1s(f.src())+' › '+A1s(f.dst()):where,steps,live,tgt:t,extra}}
+  return{t:f.t,where:this.whereOf(f),steps,live,tgt:t,extra}}
+ /* the range a job covers, and the same with where to copy from */
+ areaOf(f){const t=f.tgt();return!t?'':f.type==='row'?'Row '+(t.r1+1):f.type==='col'?'Column '+LET[t.c1]:A1s(f.full&&f.full()||t)}
+ whereOf(f){return f.src&&f.far?A1s(f.src())+' › '+A1s(f.dst()):this.areaOf(f)}
  /* arrow presses from one place in a list to another, then Enter */
  toward(to,from,[on,back]){const d=to-from,m=d?[{key:d>0?on:back,n:Math.abs(d)}]:[];m.push({key:'Enter',n:1});return m}
  /* ---- doing things ---- */
@@ -897,9 +907,12 @@ class Excel{
  land(){const f=this.fix,K=this.clip;if(!f||!f.full||!f.fine||!K||!K.paint||!this.idleNow(1))return;if(!(f.src?f.pop==='pastef'&&this.pasteOK(f):this.lookOK(f,1)))return;
   const O=this.out(this.rng());let all=true;eachCell(f.full(),(x,r,c)=>{if(!inBox(O,r,c)&&(f.every||!blank(x))&&!f.fine(x,r,c))all=false});if(all)this.op('pastef')}
  /* nothing half done: no menu, box, formula, copied cells or F8 for Esc to get out of */
- idleNow(clip){return this.path===null&&!this.mode&&!this.edit&&!this.opts&&!this.ext&&(clip||!this.clip)}
+ idleNow(clip){return this.path===null&&!this.mode&&!this.edit&&!this.opts&&!this.ext&&this.ti==null&&(clip||!this.clip)}
  take(k){this.use();const say=l=>this.say(l),D={Up:[-1,0],Down:[1,0],Left:[0,-1],Right:[0,1]}[k.key],step=D?D[0]+D[1]:0,nav=()=>this.emit('nav');
-  if(this.wait==='tab'){if(k.ctrl&&k.key==='PgDn'){say('Next tab');this.emit('next')}return}
+  if(this.wait==='tab'){const on=this.ti!=null;if(k.ctrl&&k.key==='PgDn'||on&&k.key==='Enter'&&this.ti===1){say('Next sheet');this.emit('next')}
+   else if(k.key==='F6'&&!on){this.ti=0;say('Sheet tabs');nav()}else if(on&&k.key==='Esc'){this.ti=null;say('Back to the sheet');nav()}
+   else if(on&&(k.key==='Right'||k.key==='Left')){this.ti=k.key==='Right'?1:0;say(this.tabs[this.ti]);nav()}
+   else if(on&&k.key==='Enter')this.hint('That is the sheet you just finished. Press → first');return}
   if(k.key==='Ctrl'){if(this.opts&&!this.mode){this.mode='po';this.li=LISTS.po.L.findIndex(q=>q[2]===this.opts.k);say('Paste options');this.emit('menu')}return}
   if(this.opts&&this.mode!=='po'){this.unpaste();if(k.ctrl&&k.key==='Z'||k.key==='Esc'){say('Undo');this.emit('part');return}}
   if(this.edit&&this.edit.op==='refill'){if(k.key==='Enter'&&k.ctrl){this.edit=null;this.op('refill')}else if(['Enter','Tab','Esc'].includes(k.key)){this.edit=null;say(k.key==='Esc'?'Cancel':'Leave it as it is');if(k.key!=='Esc')this.hint('Ctrl+Enter fills the whole selection');nav()}else if(k.key!=='Alt')this.hint('No typing needed. Ctrl+Enter fills the selection');return}
@@ -939,6 +952,7 @@ class Excel{
   if(k.key==='Del'){this.op('clear');return}
   if(k.key==='Esc'){const had=this.clip||this.ext;this.clip=null;this.ext=0;this.arm();if(had){say('Cancel');nav()}return}
   if(k.key==='F2'&&this.at(s.ar,s.ac).f&&!one1(this.rng())){this.edit={r:s.ar,c:s.ac,f:this.at(s.ar,s.ac).f,op:'refill'};say('Edit the cell');this.emit('menu');return}
+  if(k.key==='F6'){this.hint('Finish this sheet first');return}
   if(k.key==='F2'){this.hint('No typing needed. There is a shortcut for this one');return}
   if(k.key==='F5'||k.ctrl&&k.key==='G'){this.run('box:goto');return}
   if(k.ctrl){const K=k.key;
@@ -982,47 +996,46 @@ class Excel{
 <script>
 /* Sheets that are not plain tables: covers, plans, exports, templates and so on.
    A scene returns the messy sheet and its jobs. Optional jobs only ever add polish, so any of them can be left out.
-   Wording: name the cells so there is only one reading. Say "font colour" or "fill", say whether headings and totals
-   count, and give the cell reference when the sheet does not make the place obvious. */
-const job=(k,kind,t,tg,n,o)=>({k,ok:false,make:()=>fixOf(kind,t,tg,n,o)});
+   What the player is told to do comes from SAY in excel.js. The range is shown beside it, so jobs carry no wording of their own. */
+const job=(k,kind,tg,n,o)=>({k,ok:false,make:()=>fixOf(kind,tg,n,o)});
 const raw=(k,t,tg,ops,cmd,chk,o)=>({k,ok:false,make:()=>{const a=tg&&tg();return{t,type:!a?'any':one1(a)?'cell':'rng',tgt:tg||(()=>null),ops,cmd,chk,...o}}});
-/* each builder takes the target area and the instruction shown to the player */
+/* each builder takes the target area first */
 const J={
- bold:(tg,t,o)=>job('bold','bold',t,tg,0,o),
- italic:(tg,t,o)=>job('note','italic',t,tg,0,o),
- under:(tg,t,o)=>job('under','under',t,tg,0,o),
- strike:(tg,t,o)=>job('strike','strike',t,tg,0,o),
- fill:(tg,t,n,o)=>job('fill','fill',t,tg,n,o),
- text:(tg,t,n,o)=>job(n==='White'?'hwhite':'blue','text',t,tg,n,o),
- size:(tg,t,n,o)=>job('size','size',t,tg,n,o),
- font:(tg,t)=>job('comic','font',t,tg,'Calibri'),
+ bold:(tg,o)=>job('bold','bold',tg,0,o),
+ italic:(tg,o)=>job('note','italic',tg,0,o),
+ under:(tg,o)=>job('under','under',tg,0,o),
+ strike:(tg,o)=>job('strike','strike',tg,0,o),
+ fill:(tg,n,o)=>job('fill','fill',tg,n,o),
+ text:(tg,n,o)=>job(n==='White'?'hwhite':'blue','text',tg,n,o),
+ size:(tg,n,o)=>job('size','size',tg,n,o),
+ font:tg=>job('comic','font',tg,'Calibri'),
  rename:n=>raw('rename',`Rename the tab “${n}”`,null,['rename'],[{l:'Rename the sheet',...seq('H','O','R')},{l:`Type ${n}, then Enter`,keys:[...n.toUpperCase(),'Enter'],sep:'>',typ:'tab'}],()=>cur.sh.name===n,{arg:n}),
- left:(tg,t)=>job('halign','left',t,tg),
- centre:(tg,t)=>job('centre','centre',t,tg),
- indent:(tg,t,o)=>job('indent','indent',t,tg,0,o),
- wrap:(tg,t)=>job('wrap','wrap',t,tg),
- top:(tg,t)=>job('tborder','top',t,tg),
- bottom:(tg,t)=>job('tborder','bottom',t,tg),
- box:(tg,t)=>job('box','box',t,tg),
- date:(tg,t)=>job('date','date',t,tg),
- money:(tg,t)=>job('money','money',t,tg),
- pct:(tg,t)=>job('pct','pct',t,tg),
- comma:(tg,t)=>job('comma','comma',t,tg),
- today:(tg,t)=>job('today','today',t,tg),
- wipe:(tg,t,o)=>job('wipe','wipe',t,tg,0,o),
- strip:(tg,t,o)=>job('strip','strip',t,tg,0,o),
- empty:(tg,t,o)=>job('empty','empty',t,tg,0,o),
- only:(tg,t,k)=>job(k==='gotoF'?'delform':'delconst','only',t,tg,k),
- sum:(tg,t)=>job('autosum','sum',t,tg),
- down:(tg,t)=>job('gfill','down',t,tg),
- right:(tg,t)=>job('across','right',t,tg),
+ left:tg=>job('halign','left',tg),
+ centre:tg=>job('centre','centre',tg),
+ indent:(tg,o)=>job('indent','indent',tg,0,o),
+ wrap:tg=>job('wrap','wrap',tg),
+ top:tg=>job('tborder','top',tg),
+ bottom:tg=>job('tborder','bottom',tg),
+ box:tg=>job('box','box',tg),
+ date:tg=>job('date','date',tg),
+ money:tg=>job('money','money',tg),
+ pct:tg=>job('pct','pct',tg),
+ comma:tg=>job('comma','comma',tg),
+ today:tg=>job('today','today',tg),
+ wipe:(tg,o)=>job('wipe','wipe',tg,0,o),
+ strip:(tg,o)=>job('strip','strip',tg,0,o),
+ empty:(tg,o)=>job('empty','empty',tg,0,o),
+ only:(tg,k)=>job(k==='gotoF'?'delform':'delconst','only',tg,k),
+ sum:tg=>job('autosum','sum',tg),
+ down:tg=>job('gfill','down',tg),
+ right:tg=>job('across','right',tg),
  /* copy from one place, paste only the values or only the formats in another (or on the spot) */
- values:(tg,t,to)=>({k:to?'pvals':'values',ok:false,make:()=>pasteJob(t,tg,to||tg,'v')}),
- formats:(tg,t,to)=>({k:'pfmt',ok:false,make:()=>pasteJob(t,tg,to,'f')}),
- sort:(tg,t,ok)=>raw('sort',t,tg,['sort'],[{l:'Largest first',...seq('A','S','D')}],()=>{const V=cur.sh.rows.filter(r=>/^i\d/.test(r.id)).map(r=>r.c[tg().c1].v);return V.every((v,i)=>!i||V[i-1]>=v)},{arg:'D',okAt:ok}),
- dedupe:(tg,t,ok)=>raw('dedupe',t,tg,['dedup'],[{l:'Remove duplicates',...seq('A','M')},{l:'Press Enter for OK',keys:['Enter'],sep:'>',typ:'dlg'}],()=>{const V=cur.sh.rows.filter(r=>/^i\d/.test(r.id)).map(r=>r.c.map(x=>x.v).join('|'));return new Set(V).size===V.length},{okAt:ok}),
- filter:id=>raw('filter','Add filters to the header row',area(id,id,0,0),['filter'],[{l:'Filter',...chord('Ctrl','Shift','L')}],()=>cur.sh.filter===rI(id)+1,{loose:1,okAt:(r,c)=>r>=rI(id)&&!blank(cur.sh.rows[r].c[c])}),
- freeze:id=>{const j=raw('freeze','',area(id,id,0,0),['freeze'],[{l:'Freeze panes',...seq('W','F','F')}],()=>cur.sh.freeze===rI(id),{loose:1,col0:1}),mk=j.make;j.make=()=>({...mk(),t:`Freeze the rows above ${A1(rI(id),0)}`});return j},
+ values:(tg,to)=>({k:to?'pvals':'values',ok:false,make:()=>pasteJob(tg,to||tg,'v')}),
+ formats:(tg,to)=>({k:'pfmt',ok:false,make:()=>pasteJob(tg,to,'f')}),
+ sort:(tg,ok)=>raw('sort','Sort largest to smallest',tg,['sort'],[{l:'Largest first',...seq('A','S','D')}],()=>{const V=cur.sh.rows.filter(r=>/^i\d/.test(r.id)).map(r=>r.c[tg().c1].v);return V.every((v,i)=>!i||V[i-1]>=v)},{arg:'D',okAt:ok}),
+ dedupe:(tg,ok)=>raw('dedupe','Remove duplicate rows',tg,['dedup'],[{l:'Remove duplicates',...seq('A','M')},{l:'Press Enter for OK',keys:['Enter'],sep:'>',typ:'dlg'}],()=>{const V=cur.sh.rows.filter(r=>/^i\d/.test(r.id)).map(r=>r.c.map(x=>x.v).join('|'));return new Set(V).size===V.length},{okAt:ok}),
+ filter:id=>raw('filter','Add filters',area(id,id,0,0),['filter'],[{l:'Filter',...chord('Ctrl','Shift','L')}],()=>cur.sh.filter===rI(id)+1,{loose:1,okAt:(r,c)=>r>=rI(id)&&!blank(cur.sh.rows[r].c[c])}),
+ freeze:id=>raw('freeze','Freeze the rows above',area(id,id,0,0),['freeze'],[{l:'Freeze panes',...seq('W','F','F')}],()=>cur.sh.freeze===rI(id),{loose:1,col0:1}),
  grid:()=>raw('grid','Turn off the gridlines',null,['grid'],[{l:'Gridlines off',...seq('W','V','G')}],()=>!cur.sh.grid)};
 /* keep every job in "must", plus n of the optional ones, in the order given */
 const opt=j=>Object.assign(j,{opt:1});
@@ -1036,97 +1049,97 @@ const scrap=(sh,r1,r2,c1,c2)=>{const S=xshuf(SCRAP);let n=0;paintAt(sh,r1,r2,c1,
 const BADTAB=['Sheet1','Sheet1 (2)','Sheet3','Copy of Copy','asdf','Dave_v2'];
 
 const SCENES=[
-{tab:'Cover',head:'Format the cover sheet properly',make(){
+{tab:'Cover',make(){
  const[p,s]=XP([['Project Falcon','Cost review for Northwind Foods'],['Project Bramble','A strategy for having a strategy'],['Project Hobnob','Biscuit procurement, phase two'],['Project Walrus','Nobody remembers who named it'],['Project Everest','Uphill, with a great view']]),now=XR(0,1),z=XP([20,24]),bg=XP(['Dark Blue','Purple','Dark Red']);
  const sh=mkSheet(XP(BADTAB),[130,140,90,90,90,90],[['title',p],['sub',s],['x1'],['d1','Date',now?'':serial(XR(-20,40))],['d2','Version',XP(['v9 FINAL','v9 FINAL (2)','v3, ignore v4'])],['d3','Prepared by',XP(['Dave, mostly','An intern','ChatGPT and Dave'])],['d4','Status',XP(['Nearly there','“Done”','Send tonight'])],['x2'],['nt',XP(['Confidential, but lovely','Best read with a biscuit','Contains numbers'])]]);
  paintAt(sh,3,6,1,1,{al:'r'});scrap(sh,3,5,3,5);const T=area('title','title',0,0),band=area('title','title',0,5),lab=area('d1','d4',0,0),det=area('d1','d4',1,1);
- return{sh,jobs:some([J.rename('Cover'),J.wipe(area('d1','d3',3,5),'Clear the leftover notes in D4:F6, colours and all'),J.size(T,'Make the title font size '+z,z),opt(J.bold(T,'Make the title bold')),J.fill(band,`Fill A1:F1 ${bg}, right along the title row`,bg),J.text(T,'Give the title a White font colour','White'),opt(J.italic(area('sub','sub',0,0),'Put the subtitle in italics')),now?J.today(area('d1','d1',1,1),'Put today’s date in B4'):J.date(area('d1','d1',1,1),'Show the number in B4 as a date'),opt(J.bold(lab,'Make the labels in A4:A7 bold')),opt(J.left(det,'Left-align the details in B4:B7')),opt(J.box(area('d1','d4',0,1),'Put an outside border round the details, A4:B7')),J.grid()],3)}}},
-{tab:'Plan',head:'Format the project plan properly',make(){
+ return{sh,jobs:some([J.rename('Cover'),J.wipe(area('d1','d3',3,5)),J.size(T,z),opt(J.bold(T)),J.fill(band,bg),J.text(T,'White'),opt(J.italic(area('sub','sub',0,0))),now?J.today(area('d1','d1',1,1)):J.date(area('d1','d1',1,1)),opt(J.bold(lab)),opt(J.left(det)),opt(J.box(area('d1','d4',0,1))),J.grid()],3)}}},
+{tab:'Plan',make(){
  const P=xshuf(['Kick-off','Big idea','Interviews','Analysis','Make the slides','Polish the slides','Dress rehearsal','Steering group','Celebrate']).slice(0,5),c=XP(['Blue','Green','Orange','Purple']);
  const bars=P.map((_,i)=>{const a=Math.min(4,1+i-XR(0,i?1:0));return[a,Math.min(5,a+XR(1,2))]});
  const sh=mkSheet('Plan',[170],[['title',XP(['Project Falcon: the plan','The plan (it’s a good one)','Six-week plan, biscuits included'])],['x1'],['hdr','Phase','Wk 1','Wk 2','Wk 3','Wk 4','Wk 5'],...P.map((x,i)=>['p'+i,x]),['off','Summer party']]);
  const a=XR(1,3);paintAt(sh,8,8,a,a+1,()=>({bg:XP(NEON),bt:1,bb:1}));paintAt(sh,2,2,0,5,{b:0});
- const bar=i=>[area('p'+i,'p'+i,bars[i][0],bars[i][1]),`Fill ${bars[i][0]===bars[i][1]?'week '+bars[i][0]:'weeks '+bars[i][0]+' to '+bars[i][1]} of the “${P[i]}” row ${c}`,c,{again:i>0}];
- return{sh,jobs:some([J.strip(area('off','off',a,a+1),'Clear the formatting from the bar in the “Summer party” row',{strict:1}),opt(J.size(area('title','title',0,0),'Make the title font size 18',18)),J.bold(area('hdr','hdr',0,5),'Make the header row bold'),opt(J.centre(area('hdr','hdr',1,5),'Centre the week headings, Wk 1 to Wk 5')),opt(J.bottom(area('hdr','hdr',0,5),'Put a border along the bottom of the header row')),J.fill(...bar(0)),J.fill(...bar(1)),J.fill(...bar(2)),J.fill(...bar(3)),opt(J.freeze('p0')),J.grid()],2)}}},
-{tab:'Inputs',head:'Format the assumptions properly',make(){
+ const bar=i=>[area('p'+i,'p'+i,bars[i][0],bars[i][1]),c,{again:i>0}];
+ return{sh,jobs:some([J.strip(area('off','off',a,a+1),{strict:1}),opt(J.size(area('title','title',0,0),18)),J.bold(area('hdr','hdr',0,5)),opt(J.centre(area('hdr','hdr',1,5))),opt(J.bottom(area('hdr','hdr',0,5))),J.fill(...bar(0)),J.fill(...bar(1)),J.fill(...bar(2)),J.fill(...bar(3)),opt(J.freeze('p0')),J.grid()],2)}}},
+{tab:'Inputs',make(){
  const R=xshuf([['Market size',XR(12,98)*1e4+XR(1,999),'units','comma'],['Growth',XR(4,30)/100,'a year','pct'],['Start date',serial(XR(10,90)),'','date'],['Price',XR(9,99)+.5,'each','cur'],['Biscuits per meeting',XR(2,9),'each',''],['Optimism',1.4,'times','']]).slice(0,6),at=k=>'i'+R.findIndex(r=>r[3]===k),src=['Gut feel','Dave','A podcast','LinkedIn','Last year','The train'];
  const sh=mkSheet('Inputs',[190,110,80,158],[['title',XP(['Assumptions, made on a train','Assumptions (all excellent)','Key guesses'])],['x1'],['hdr','Assumption','Value','Unit','Source'],...R.map((r,i)=>['i'+i,r[0],r[1],r[2],xshuf(src)[i]])]);
  const S=xshuf(src);R.forEach((_,i)=>sh.rows[3+i].c[3].v=S[i]);paintAt(sh,3,8,3,3,()=>mess());const one=k=>area(at(k),at(k),1,1);
- return{sh,jobs:some([J.strip(area('i0','i5',3,3),'Clear the formatting from the Source column, not the heading'),J.comma(one('comma'),'Put commas in the Market size value'),J.pct(one('pct'),'Show the Growth value as a percentage'),J.date(one('date'),'Show the Start date value as a date'),J.money(one('cur'),'Show the Price value in pounds'),J.text(area('i0','i5',1,1),'Give the Value column a Blue font colour, not the heading','Blue'),opt(J.bold(area('hdr','hdr',0,3),'Make the header row bold')),opt(J.fill(area('hdr','hdr',0,3),'Fill the header row Grey','Grey')),opt(J.under(area('title','title',0,0),'Underline the title')),opt(J.freeze('i0')),J.grid()],2)}}},
-{tab:'Export',head:'Clean up the system export',make(){
+ return{sh,jobs:some([J.strip(area('i0','i5',3,3)),J.comma(one('comma')),J.pct(one('pct')),J.date(one('date')),J.money(one('cur')),J.text(area('i0','i5',1,1),'Blue'),opt(J.bold(area('hdr','hdr',0,3))),opt(J.fill(area('hdr','hdr',0,3),'Grey')),opt(J.under(area('title','title',0,0))),opt(J.freeze('i0')),J.grid()],2)}}},
+{tab:'Export',make(){
  const N=xshuf(['Falcon Capital','Northwind Foods','Bramble Retail','Halcyon Health','Pellucid Bank','Orbis Logistics','Vantage Pharma','Dave’s Nan']).slice(0,6).map(x=>[x,XR(1050,9800)]),D=xshuf([...N,N[0],N[1]]);
  const sh=mkSheet(XP(BADTAB),[200,120],[['title',XP(['EXPORT_FINAL_2','rpt_0047_new_NEW','Download (6)'])],['x1'],['hdr','Supplier','Spend'],...D.map((r,i)=>['i'+i,...r])]);
  paintAt(sh,2,10,0,1,()=>mess());paintAt(sh,2,2,0,1,{b:0});const last=()=>cur.sh.rows.reduce((a,r,i)=>/^i\d/.test(r.id)?i:a,0),first=()=>cur.sh.rows.findIndex(r=>/^i\d/.test(r.id)),/* the heading counts too, as Excel can tell it from the list */ inB=(r,c)=>r>=first()-1&&r<=last(),fst=(c)=>()=>({r1:first(),r2:first(),c1:c,c2:c});
- return{sh,jobs:some([J.rename('Spend'),J.strip(area('hdr',last,0,1),'Clear the formatting from the whole table, headings too'),J.dedupe(fst(0),'Remove the duplicate supplier rows from the table',(r,c)=>c<2&&inB(r)),J.sort(fst(1),'Sort the table by Spend, biggest first',(r,c)=>c===1&&inB(r)),J.comma(area(first,last,1,1),'Put commas in the Spend column'),opt(J.bold(area('hdr','hdr',0,1),'Make the header row bold')),opt(J.fill(area('hdr','hdr',0,1),'Fill the header row Grey','Grey')),opt(J.filter('hdr')),opt(J.bottom(area('hdr','hdr',0,1),'Put a border along the bottom of the header row')),J.grid()],2)}}},
-{tab:'Timesheet',head:'Reset the timesheet for next week',make(){
+ return{sh,jobs:some([J.rename('Spend'),J.strip(area('hdr',last,0,1)),J.dedupe(fst(0),(r,c)=>c<2&&inB(r)),J.sort(fst(1),(r,c)=>c===1&&inB(r)),J.comma(area(first,last,1,1)),opt(J.bold(area('hdr','hdr',0,1))),opt(J.fill(area('hdr','hdr',0,1),'Grey')),opt(J.filter('hdr')),opt(J.bottom(area('hdr','hdr',0,1))),J.grid()],2)}}},
+{tab:'Timesheet',make(){
  const P=xshuf(['Project Falcon','Project Hobnob','Admin','Meetings about it','Helping Priya','Helping Dave']).slice(0,4),typed=XR(0,1);
  const sh=mkSheet('Timesheet',[170],[['title',XP(['Timesheet, week of wins','Timesheet (a good read)'])],['wk','Week starting',''],['hdr','Project','Mon','Tue','Wed','Thu','Fri'],...P.map((x,i)=>['i'+i,x,...Array.from({length:5},()=>XR(1,9)/2)]),['total','Total'],['x1'],['o1'],['o2']]);
  paintAt(sh,3,6,1,5,{bg:'#FFF2CC'});for(let c=1;c<6;c++)sh.rows[7].c[c].f=`=SUM(${LET[c]}4:${LET[c]}7)`;scrap(sh,9,10,0,2);const fri=XR(0,1);if(fri)paintAt(sh,3,6,5,5,{bg:''});
- return{sh,jobs:some([...(fri?[J.formats(area('i0','i3',4,4),'Give Friday’s hours the same format as Thursday’s',area('i0','i3',5,5))]:[]),typed?J.only(area('i0','total',1,5),'Delete the typed hours, Mon to Fri, but keep the total formulas','gotoC'):J.empty(area('i0','i3',1,5),'Delete the hours from Mon to Fri, but keep the yellow fill'),J.wipe(area('o1','o2',0,2),'Clear the leftover notes in A10:C11, colours and all'),J.today(area('wk','wk',1,1),'Put today’s date in B2'),J.bold(area('hdr','hdr',0,5),'Make the header row bold'),opt(J.centre(area('hdr','hdr',1,5),'Centre the day headings, Mon to Fri')),opt(J.top(area('total','total',0,5),'Put a border along the top of the total row')),opt(J.bold(area('total','total',0,5),'Make the total row bold')),opt(J.size(area('title','title',0,0),'Make the title font size 16',16)),J.grid()],2)}}},
-{tab:'Handover',head:'Make it safe to send',make(){
+ return{sh,jobs:some([...(fri?[J.formats(area('i0','i3',4,4),area('i0','i3',5,5))]:[]),typed?J.only(area('i0','total',1,5),'gotoC'):J.empty(area('i0','i3',1,5)),J.wipe(area('o1','o2',0,2)),J.today(area('wk','wk',1,1)),J.bold(area('hdr','hdr',0,5)),opt(J.centre(area('hdr','hdr',1,5))),opt(J.top(area('total','total',0,5))),opt(J.bold(area('total','total',0,5))),opt(J.size(area('title','title',0,0),16)),J.grid()],2)}}},
+{tab:'Handover',make(){
  const N=xshuf(['Consulting','More consulting','Slides','Extra slides','Lunch','Taxi to lunch','Parking','Flowers']).slice(0,6);
  const sh=mkSheet('Handover',[170],[['title',XP(['Client copy, no surprises','For the client (they’ll love it)'])],['x1'],['hdr','Item','2024','2025','2026'],...N.map((x,i)=>['i'+i,x,XR(1050,8200),XR(1050,8200),XR(1050,8200)]),['total','Total'],['note',XP(NOTES)]]);
  paintAt(sh,2,2,1,3,{al:'r'});const spots=xshuf(Array.from({length:18},(_,i)=>i)).slice(0,5);spots.forEach(i=>Object.assign(sh.rows[3+Math.floor(i/3)].c[1+i%3],{v:'',f:'=#REF!'}));[1,2,3].forEach(c=>sh.rows[9].c[c].f=`=SUM(${LET[c]}4:${LET[c]}9)`);const wild=XR(0,1);if(wild)scrap(sh,3,5,5,5);
- return{sh,jobs:some([J.only(area('i0','i5',1,3),'Delete the #REF! formulas in the table, but keep the numbers','gotoF'),...(wild?[J.wipe(area('i0','i2',5,5),'Clear the stray notes in F4:F6, colours and all')]:[]),J.values(area('total','total',1,3),'Replace the formulas in the annual totals with plain values'),J.comma(area('i0','total',1,3),'Put commas in the 2024 to 2026 numbers, total row too'),opt(J.bold(area('hdr','hdr',0,3),'Make the header row bold')),opt(J.top(area('total','total',0,3),'Put a border along the top of the total row')),opt(J.italic(area('note','note',0,0),'Put the source note under the table in italics')),opt(J.bold(area('total','total',0,3),'Make the total row bold')),J.grid()],3)}}},
-{tab:'Actions',head:'Format the action list properly',make(){
+ return{sh,jobs:some([J.only(area('i0','i5',1,3),'gotoF'),...(wild?[J.wipe(area('i0','i2',5,5))]:[]),J.values(area('total','total',1,3)),J.comma(area('i0','total',1,3)),opt(J.bold(area('hdr','hdr',0,3))),opt(J.top(area('total','total',0,3))),opt(J.italic(area('note','note',0,0))),opt(J.bold(area('total','total',0,3))),J.grid()],3)}}},
+{tab:'Actions',make(){
  const A_=xshuf(['Find the stapler','Align on alignment','Reply to the client','Book a room again','Ask Dave what he meant','Buy more biscuits','Circle back','Finish the deck']).slice(0,5),st=['Done','Done','Late','Late','Open','Open'],long=XP(['Cancel the meeting about the other meeting','Work out who invited the whole company','Book the big table for the whole team lunch']);
  const all=xshuf([...A_,long]),S_=xshuf(st),W=['Dave','Priya','Tom','Not me','Dave','Legal'];
  const sh=mkSheet(XP(['Actions',...BADTAB]),[230,100,100,100,50,50],[['title',XP(['Actions from the pre-meeting','Actions, all very doable'])],['x1'],['hdr','Action','Owner','Due','Status'],...all.map((x,i)=>['i'+i,x,W[i],serial(XR(-15,25)),S_[i]])]);
- const D=S_.map((x,i)=>x==='Done'?i:-1).filter(i=>i>=0),L=S_.map((x,i)=>x==='Late'?i:-1).filter(i=>i>=0),w=all.indexOf(long),q=i=>all[i]===long?`the long action in A${i+4}`:`“${all[i]}”`;
- return{sh,jobs:some([J.wrap(area('i'+w,'i'+w,0,0),`Wrap the text in A${w+4}, the long action`),J.date(area('i0','i5',2,2),'Show the numbers in the Due column as dates'),J.strike(area('i'+D[0],'i'+D[0],0,0),`Strike through ${q(D[0])}, as it’s done`),J.strike(area('i'+D[1],'i'+D[1],0,0),`Strike through ${q(D[1])}, as it’s done too`,{again:1}),J.fill(area('i'+L[0],'i'+L[0],3,3),`Fill the “Late” in D${L[0]+4} Red`,'Red'),J.fill(area('i'+L[1],'i'+L[1],3,3),`Fill the “Late” in D${L[1]+4} Red`,'Red',{again:1}),opt(J.bold(area('hdr','hdr',0,3),'Make the header row bold')),opt(J.filter('hdr')),opt(J.centre(area('hdr','i5',3,3),'Centre the Status column, heading too')),opt(J.freeze('i0')),J.grid()],2)}}},
-{tab:'KPIs',head:'Format the headline numbers properly',make(){
+ const D=S_.map((x,i)=>x==='Done'?i:-1).filter(i=>i>=0),L=S_.map((x,i)=>x==='Late'?i:-1).filter(i=>i>=0),w=all.indexOf(long);
+ return{sh,jobs:some([J.wrap(area('i'+w,'i'+w,0,0)),J.date(area('i0','i5',2,2)),J.strike(area('i'+D[0],'i'+D[0],0,0)),J.strike(area('i'+D[1],'i'+D[1],0,0),{again:1}),J.fill(area('i'+L[0],'i'+L[0],3,3),'Red'),J.fill(area('i'+L[1],'i'+L[1],3,3),'Red',{again:1}),opt(J.bold(area('hdr','hdr',0,3))),opt(J.filter('hdr')),opt(J.centre(area('hdr','i5',3,3))),opt(J.freeze('i0')),J.grid()],2)}}},
+{tab:'KPIs',make(){
  const K=[['Margin',XR(8,34)/100],['Cost per biscuit',XR(11,48)/10],['Happy clients',XR(41,90)],['New clients',XR(10,40)]],z=XP([20,22]);
  const sh=mkSheet(XP(['KPIs',...BADTAB]),[150,150,150,150,30,30],[['title',XP(['Monthly numbers, good ones only','The numbers (they’re good)'])],['x1'],['x2'],['lab',...K.map(k=>k[0])],['num',...K.map(k=>k[1])],['x3'],['note',XP(['Good news, checked twice','Rounded with care'])],['x4'],['o1'],['o2']]);
  scrap(sh,8,9,0,1);const L=area('lab','lab',0,3),N=area('num','num',0,3);
- return{sh,jobs:some([J.wipe(area('o1','o2',0,1),'Clear the leftover notes in A9:B10, colours and all'),J.pct(area('num','num',0,0),'Show the Margin number as a percentage'),J.money(area('num','num',1,1),'Show the Cost per biscuit number in pounds'),J.size(N,`Make the four numbers in row 5 font size ${z}`,z),J.centre(area('lab','num',0,3),'Centre the labels and numbers, A4:D5'),opt(J.bold(N,'Make the four numbers in row 5 bold')),opt(J.fill(L,'Fill the row of labels, A4:D4, Grey','Grey')),opt(J.box(area('lab','num',0,3),'Put an outside border round the labels and numbers, A4:D5')),opt(J.italic(area('note','note',0,0),'Put the note in A7 in italics')),opt(J.size(area('title','title',0,0),'Make the title font size 18',18)),J.grid()],3)}}},
-{tab:'Notes',head:'Format the notes page properly',make(){
+ return{sh,jobs:some([J.wipe(area('o1','o2',0,1)),J.pct(area('num','num',0,0)),J.money(area('num','num',1,1)),J.size(N,z),J.centre(area('lab','num',0,3)),opt(J.bold(N)),opt(J.fill(L,'Grey')),opt(J.box(area('lab','num',0,3))),opt(J.italic(area('note','note',0,0))),opt(J.size(area('title','title',0,0),18)),J.grid()],3)}}},
+{tab:'Notes',make(){
  const H=['What this is','How to use it','Who to thank'],B=xshuf(['A spreadsheet, proudly','Three tabs and a plan','Press nothing red','Do not sort column C','Turn it off and on','Print it, then shred it']).slice(0,4);
  const sh=mkSheet(XP(['Notes',...BADTAB]),[250,80,80,80,80,60],[['title',XP(['Read me (it’s short)','Notes for whoever is next'])],['x1'],['h0',H[0]],['b0',B[0]],['b1',B[1]],['h1',H[1]],['b2',B[2]],['b3',B[3]],['h2',H[2]],['b4','Dave']]);
  const comic=XR(0,1);if(comic)paintAt(sh,2,9,0,0,{fn:'Comic Sans MS'});scrap(sh,3,5,2,4);const h=i=>area('h'+i,'h'+i,0,0);
- return{sh,jobs:some([J.wipe(area('b0','h1',2,4),'Clear the leftover notes in C4:E6, colours and all'),...(comic?[J.font(area('h0','b4',0,0),'Change the font of A3:A10 to Calibri')]:[]),J.size(area('title','title',0,0),'Make the title font size 20',20),J.bold(h(0),`Make the heading “${H[0]}” bold`),J.bold(h(1),`Make the heading “${H[1]}” bold`,{again:1}),J.bold(h(2),`Make the heading “${H[2]}” bold`,{again:1}),J.indent(area('b0','b1',0,0),`Indent the two points under “${H[0]}”`),J.indent(area('b2','b3',0,0),`Indent the two points under “${H[1]}”`,{again:1}),opt(J.under(area('title','title',0,0),'Underline the title')),opt(J.text(area('title','title',0,0),'Give the title a Blue font colour','Blue')),J.grid()],1)}}},
-{tab:'Invoice',head:'Format the invoice properly',make(){
+ return{sh,jobs:some([J.wipe(area('b0','h1',2,4)),...(comic?[J.font(area('h0','b4',0,0))]:[]),J.size(area('title','title',0,0),20),J.bold(h(0)),J.bold(h(1),{again:1}),J.bold(h(2),{again:1}),J.indent(area('b0','b1',0,0)),J.indent(area('b2','b3',0,0),{again:1}),opt(J.under(area('title','title',0,0))),opt(J.text(area('title','title',0,0),'Blue')),J.grid()],1)}}},
+{tab:'Invoice',make(){
  const N=xshuf([['Thinking',XR(2,9),XR(90,240)],['Slides',XR(10,60),XR(20,90)],['Changing the slides back',XR(2,9),XR(90,240)],['Nodding',XR(3,20),XR(20,90)],['Biscuits',XR(20,90),XR(1,4)],['Travel, spiritual',1,XR(200,900)]]).slice(0,5);
  const sh=mkSheet(XP(['Invoice',...BADTAB]),[200,80,115,125,60,50],[['title',XP(['Invoice 0047','Invoice (worth it)'])],['d1','Date',''],['x1'],['hdr','Item','Qty','Rate','Amount'],...N.map((r,i)=>['i'+i,...r]),['total','Total due']]);
  sh.rows[4].c[3].f='=B5*C5';const typo=XR(0,1);if(typo)paintAt(sh,3,3,0,3,()=>({...mess(),b:0}));
- return{sh,jobs:some([J.today(area('d1','d1',1,1),'Put today’s date in B2'),...(typo?[J.strip(area('hdr','hdr',0,3),'Clear the formatting from the header row')]:[]),J.down(area('i0','i4',3,3),'Copy the Amount formula down to the last item'),J.sum(area('total','total',3,3),'Add up the Amount column in D10'),J.money(area('i0','total',2,3),'Show the Rate and Amount columns in pounds, total too'),J.bold(area('total','total',0,3),'Make the total row bold'),opt(J.top(area('total','total',0,3),'Put a border along the top of the total row')),opt(J.size(area('title','title',0,0),'Make the title font size 20',20)),opt(J.bold(area('hdr','hdr',0,3),'Make the header row bold')),opt(J.box(area('hdr','total',0,3),'Put an outside border round the whole table, header and total too')),J.grid()],2)}}},
-{tab:'Budget',head:'Format the budget properly',make(){
+ return{sh,jobs:some([J.today(area('d1','d1',1,1)),...(typo?[J.strip(area('hdr','hdr',0,3))]:[]),J.down(area('i0','i4',3,3)),J.sum(area('total','total',3,3)),J.money(area('i0','total',2,3)),J.bold(area('total','total',0,3)),opt(J.top(area('total','total',0,3))),opt(J.size(area('title','title',0,0),20)),opt(J.bold(area('hdr','hdr',0,3))),opt(J.box(area('hdr','total',0,3))),J.grid()],2)}}},
+{tab:'Budget',make(){
  const inc=Array.from({length:5},()=>XR(5200,9800)),out=inc.map(v=>Math.round(v*(XR(60,93)/100)));
  const sh=mkSheet('Budget',[170],[['title',XP(['Budget, best case','Budget (dream big)'])],['x1'],['hdr','£k','Jan','Feb','Mar','Apr','May'],['inc','Income',...inc],['out','Costs',...out],['pro','Profit'],['mar','Margin'],['x2'],['note',XP(NOTES)]]);
  paintAt(sh,2,2,1,5,{al:'r'});sh.rows[5].c[1].f='=B4-B5';sh.rows[6].c[1].f='=B6/B4';const loud=XR(0,1);if(loud)paintAt(sh,3,4,1,5,()=>mess());
- return{sh,jobs:some([...(loud?[J.strip(area('inc','out',1,5),'Clear the formatting from the Income and Costs numbers')]:[]),J.right(area('pro','pro',1,5),'Copy the Profit formula across from Jan to May'),J.right(area('mar','mar',1,5),'Copy the Margin formula across from Jan to May'),J.comma(area('inc','pro',1,5),'Put commas in the Income, Costs and Profit numbers'),J.pct(area('mar','mar',1,5),'Show the Margin row as percentages'),J.bold(area('pro','pro',0,5),'Make the Profit row bold'),opt(J.top(area('pro','pro',0,5),'Put a border along the top of the Profit row')),opt(J.italic(area('mar','mar',0,5),'Put the Margin row in italics')),opt(J.fill(area('hdr','hdr',0,5),'Fill the header row Grey','Grey')),opt(J.freeze('inc')),J.grid()],2)}}},
-{tab:'Regions',head:'Make the two tables match',make(){
+ return{sh,jobs:some([...(loud?[J.strip(area('inc','out',1,5))]:[]),J.right(area('pro','pro',1,5)),J.right(area('mar','mar',1,5)),J.comma(area('inc','pro',1,5)),J.pct(area('mar','mar',1,5)),J.bold(area('pro','pro',0,5)),opt(J.top(area('pro','pro',0,5))),opt(J.italic(area('mar','mar',0,5))),opt(J.fill(area('hdr','hdr',0,5),'Grey')),opt(J.freeze('inc')),J.grid()],2)}}},
+{tab:'Regions',make(){
  const[a,b]=XP([['North','South'],['UK','Europe'],['Shops','Online'],['Sales','Marketing']]),N=xshuf(['Refunds','Biscuits','Taxis','Flowers','Pens','Consultants','Balloons']).slice(0,3),bg=XP(['Dark Blue','Purple','Dark Red','Green']),nums=()=>[0,1,2].map(()=>XR(1050,8200)),late=XR(0,1),loud=XR(0,1);
  const sh=mkSheet(XP(BADTAB),[190],[['title',XP(['Two tables, soon to match','Compare and admire','Same data, two outfits'])],['h1',a,'2024','2025','2026'],...N.map((x,i)=>['a'+i,x,...nums()]),['t1','Total'],['x1'],['h2',b,'2024','2025','2026'],...N.map((x,i)=>['b'+i,x,...nums()]),['t2','Total']]);
  [1,2,3].forEach(c=>sh.rows[5].c[c].f=`=SUM(${LET[c]}3:${LET[c]}5)`);
  paintAt(sh,1,1,0,3,{bg:colour(bg),fc:'#FFFFFF',b:1});paintAt(sh,2,5,1,3,{fmt:'comma'});paintAt(sh,5,5,0,3,{b:1,bt:1});for(const r of[1,7])paintAt(sh,r,r,1,3,{al:'r'});
  if(late)for(let r=1;r<6;r++){const x=sh.rows[r].c[3];sh.rows[r].c[3]=cell(x.v,{f:x.f})}if(loud)paintAt(sh,7,11,0,3,()=>({...mess(),b:0}));
- return{sh,jobs:some([...(late?[J.formats(area('h1','t1',2,2),`Match 2026 to the 2025 format in the ${a} table, heading and total too`,area('h1','t1',3,3))]:[]),J.sum(area('t2','t2',1,3),`Add up 2024, 2025 and 2026 in the ${b} total row`),J.formats(area('h1','t1',0,3),`Give the whole ${b} table the same format as ${a}`,area('h2','t2',0,3)),opt(J.rename('Regions')),opt(J.size(area('title','title',0,0),'Make the title font size 16',16)),opt(J.bold(area('title','title',0,0),'Make the title bold')),opt(J.values(area('t2','t2',1,3),`Replace the formulas in the ${b} annual totals with plain values`)),J.grid()],3)}}},
-{tab:'Forecast',head:'Lock the forecast',make(){
+ return{sh,jobs:some([...(late?[J.formats(area('h1','t1',2,2),area('h1','t1',3,3))]:[]),J.sum(area('t2','t2',1,3)),J.formats(area('h1','t1',0,3),area('h2','t2',0,3)),opt(J.rename('Regions')),opt(J.size(area('title','title',0,0),16)),opt(J.bold(area('title','title',0,0))),opt(J.values(area('t2','t2',1,3))),J.grid()],3)}}},
+{tab:'Forecast',make(){
  const N=xshuf(['Umbrellas','Sun cream','Ice','Hand warmers','Buckets','Spades','Deckchairs','Thermos flasks']).slice(0,5),bg=XP(['Dark Blue','Purple','Green']);
  const sh=mkSheet(XP(['Forecast',...BADTAB]),[180,100,100,115,115,60],[['title',XP(['Summer forecast (sunny)','Forecast: sunshine, times price'])],['lock','Locked on',''],['x1'],['hdr','Product','Units','Price','Live','Sent'],...N.map((x,i)=>['i'+i,x,XR(110,980),XR(2,40)]),['total','Total'],['note',XP(NOTES)]]);
  for(let r=4;r<9;r++)sh.rows[r].c[3].f=`=B${r+1}*C${r+1}`;sh.rows[9].c[3].f='=SUM(D5:D9)';paintAt(sh,3,3,1,4,{al:'r'});
  paintAt(sh,3,3,3,3,{bg:colour(bg),fc:'#FFFFFF',b:1});paintAt(sh,4,9,3,3,{fmt:'cur'});paintAt(sh,9,9,3,3,{b:1,bt:1});
- return{sh,jobs:some([J.today(area('lock','lock',1,1),'Put today’s date in B2'),J.values(area('i0','i4',3,3),'Copy the Live numbers into Sent as plain values, not the total',area('i0','i4',4,4)),J.sum(area('total','total',4,4),'Add up the Sent column in E10'),J.formats(area('hdr','total',3,3),'Give Sent the same format as Live, heading and total too',area('hdr','total',4,4)),opt(J.money(area('i0','i4',2,2),'Show the Price column in pounds')),opt(J.text(area('i0','i4',1,2),'Give the Units and Price numbers a Blue font colour, not Sent','Blue')),opt(J.italic(area('note','note',0,0),'Put the source note under the table in italics')),opt(J.bold(area('total','total',0,0),'Make the word “Total” in A10 bold')),opt(J.freeze('i0')),J.grid()],3)}}},
-{tab:'Rollover',head:'Roll the tracker into next year',make(){
+ return{sh,jobs:some([J.today(area('lock','lock',1,1)),J.values(area('i0','i4',3,3),area('i0','i4',4,4)),J.sum(area('total','total',4,4)),J.formats(area('hdr','total',3,3),area('hdr','total',4,4)),opt(J.money(area('i0','i4',2,2))),opt(J.text(area('i0','i4',1,2),'Blue')),opt(J.italic(area('note','note',0,0))),opt(J.bold(area('total','total',0,0))),opt(J.freeze('i0')),J.grid()],3)}}},
+{tab:'Rollover',make(){
  const N=xshuf(['Mugs','Lanyards','Tote bags','Stress balls','Beanies','Water bottles','Stickers','Fleeces']).slice(0,6),clear=XR(0,1);
  const sh=mkSheet(XP(['Rollover',...BADTAB]),[160,110,110,95,85,95],[['title',XP(['Merch tracker, year of mugs','Branded goodies, annual'])],['x1'],['hdr','Item','Last year','This year','Change','Sold','Returned'],...N.map((x,i)=>['i'+i,x,XR(1050,6200),'','',XR(3200,7900),XR(110,980)]),['total','Total'],['note',XP(NOTES)]]);
  for(let r=3;r<9;r++){sh.rows[r].c[2].f=`=E${r+1}-F${r+1}`}for(let r=3;r<10;r++)sh.rows[r].c[3].f=`=C${r+1}/B${r+1}-1`;[1,2].forEach(c=>sh.rows[9].c[c].f=`=SUM(${LET[c]}4:${LET[c]}9)`);
  paintAt(sh,2,2,1,5,{al:'r'});paintAt(sh,3,8,4,5,{bg:'#FFF2CC'});paintAt(sh,2,2,1,1,{b:1,bg:'#D9D9D9'});paintAt(sh,3,9,1,1,{fmt:'comma'});paintAt(sh,9,9,1,1,{b:1,bt:1});
- return{sh,jobs:some([J.formats(area('hdr','total',1,1),'Give This year the same format as Last year, heading and total too',area('hdr','total',2,2)),J.pct(area('i0','total',3,3),'Show the Change column as percentages, total too'),J.values(area('i0','i5',2,2),'Copy the This year numbers over Last year as values, not the total',area('i0','i5',1,1)),clear?J.wipe(area('i0','i5',4,5),'Clear the Sold and Returned numbers and their yellow fill',{after:'pvals'}):J.empty(area('i0','i5',4,5),'Delete the Sold and Returned numbers, but keep the yellow fill',{after:'pvals'}),opt(J.bold(area('title','title',0,0),'Make the title bold')),opt(J.bold(area('hdr','hdr',0,5),'Make the header row bold')),opt(J.italic(area('note','note',0,0),'Put the source note under the table in italics')),opt(J.bold(area('total','total',0,3),'Make the total row bold')),opt(J.freeze('i0')),J.grid()],3)}}}];
+ return{sh,jobs:some([J.formats(area('hdr','total',1,1),area('hdr','total',2,2)),J.pct(area('i0','total',3,3)),J.values(area('i0','i5',2,2),area('i0','i5',1,1)),clear?J.wipe(area('i0','i5',4,5),{after:'pvals'}):J.empty(area('i0','i5',4,5),{after:'pvals'}),opt(J.bold(area('title','title',0,0))),opt(J.bold(area('hdr','hdr',0,5))),opt(J.italic(area('note','note',0,0))),opt(J.bold(area('total','total',0,3))),opt(J.freeze('i0')),J.grid()],3)}}}];
 
 
 /* ---- ten more sheets, built from the same parts ----
    Each make() picks its words and numbers with XR, XP and xshuf only, so a seeded run deals everyone the same sheet.
    "after" on a job means it has to wait: a running total is only copied down once the duplicate has gone. */
 Object.assign(J,{
- time:(tg,t)=>job('time','time',t,tg),
+ time:tg=>job('time','time',tg),
  unmerge:()=>mkFix('unmerge',()=>cur.sh),
  /* AutoFit goes by the cells picked. Columns past A never go narrower than 92 */
- fit:(tg,t,o)=>raw('fitcols',t,tg,['autofit'],[{l:'AutoFit',...seq('H','O','I')}],()=>{const a=tg();for(let c=a.c1;c<=a.c2;c++)if(cur.sh.cols[c].w!==Math.max(c?92:0,...cellsOf({...a,c1:c,c2:c}).map(textW)))return false;return true},o),
+ fit:(tg,o)=>raw('fitcols','AutoFit the column width',tg,['autofit'],[{l:'AutoFit',...seq('H','O','I')}],()=>{const a=tg();for(let c=a.c1;c<=a.c2;c++)if(cur.sh.cols[c].w!==Math.max(c?92:0,...cellsOf({...a,c1:c,c2:c}).map(textW)))return false;return true},o),
  /* Freeze Top Row works from anywhere. Freeze Panes gets there too, but only from A2 */
  freezeTop:()=>raw('freezetop','Freeze the top row',null,['freeze1','freeze'],[{l:'Freeze the top row',...seq('W','F','R')}],()=>cur.sh.freeze===1,{top1:1,miss:{freeze:'Freeze Panes goes by where you are. Freeze Top Row is R, from anywhere'}}),
  /* sorting only counts once the column holds plain numbers, not formulas */
- sortNums:(tg,t,ok)=>{const j=J.sort(tg,t,ok),mk=j.make;j.make=()=>{const f=mk(),chk=f.chk;return{...f,chk:()=>cur.sh.rows.every(r=>!/^i\d/.test(r.id)||typeof r.c[tg().c1].v==='number')&&chk()}};return j}});
+ sortNums:(tg,ok)=>{const j=J.sort(tg,ok),mk=j.make;j.make=()=>{const f=mk(),chk=f.chk;return{...f,chk:()=>cur.sh.rows.every(r=>!/^i\d/.test(r.id)||typeof r.c[tg().c1].v==='number')&&chk()}};return j}});
 /* the first and last item rows, wherever sorting or deleting has left them */
 const itemTop=()=>cur.sh.rows.findIndex(r=>/^i\d/.test(r.id)),itemEnd=()=>cur.sh.rows.reduce((a,r,i)=>/^i\d/.test(r.id)?i:a,0);
 /* a date some way ahead that falls on the given day: 0 is Saturday, 2 is Monday, 5 is Thursday */
@@ -1134,63 +1147,63 @@ const dayAhead=d=>{const s=serial(XR(7,70));return s-s%7+d};
 const clockAt=(h,m)=>Math.round((h*60+m)/1440*1e5)/1e5;
 
 SCENES.push(
-{tab:'Schedule',head:'Format the schedule properly',make(){
+{tab:'Schedule',make(){
  const N=xshuf(['Kettle duty','Biscuit run','Bins','Feed the printer','Water the plants','Find the remote','Answer the phone','Nod in meetings']).slice(0,6),who=xshuf(['JT','PK','DM','SO','TW','AB']).slice(0,4),d=dayAhead(5),bg=XP(['Grey','Yellow','Orange']);
  const G_=N.map(()=>{const a=[0,1,2,3,4].map(c=>XRN()<(c===2||c===3?.45:.85)?XP(who):'');if(!a.some(x=>x))a[0]=who[0];return a});
  const sh=mkSheet('Schedule',[170],[['title',XP(['Office chores, shared fairly','Who does what (no swaps)','The chore schedule, agreed by most'])],['x1'],['hdr','Job',d,d+1,d+2,d+3,d+4,'Turns'],...N.map((x,i)=>['i'+i,x,...G_[i],G_[i].filter(x=>x).length]),['total','Total']]);
  paintAt(sh,2,2,6,6,{al:'r'});
- return{sh,jobs:some([J.date(area('hdr','hdr',1,5),'Show the numbers in B3:F3 as dates'),J.fill(area('hdr','i5',3,4),`Fill the weekend, D3:E9, ${bg}`,bg,{strict:0}),J.centre(area('i0','i5',1,5),'Centre the initials in B4:F9'),J.sum(area('total','total',6,6),'Add up the Turns column in G10'),J.freeze('i0'),opt(J.bold(area('hdr','hdr',0,6),'Make the header row bold, A3:G3')),opt(J.bold(area('total','total',0,6),'Make the total row bold')),opt(J.top(area('total','total',0,6),'Put a border along the top of the total row')),opt(J.size(area('title','title',0,0),'Make the title font size 16',16)),J.grid()],2)}}},
-{tab:'Summary',head:'Tidy the list and its summary',make(){
+ return{sh,jobs:some([J.date(area('hdr','hdr',1,5)),J.fill(area('hdr','i5',3,4),bg,{strict:0}),J.centre(area('i0','i5',1,5)),J.sum(area('total','total',6,6)),J.freeze('i0'),opt(J.bold(area('hdr','hdr',0,6))),opt(J.bold(area('total','total',0,6))),opt(J.top(area('total','total',0,6))),opt(J.size(area('title','title',0,0),16)),J.grid()],2)}}},
+{tab:'Summary',make(){
  const T=XP([{t:['The Christmas party bill','Christmas party, the damage'],n:['Venue','Turkey','Crackers','Karaoke','Karaoke apology','Taxis','Tinsel']},{t:['Office move, what it cost','Moving desks, a tale of money'],n:['Van','Bigger van','Boxes','Tape','Lost chairs','New plants','Pizza']},{t:['Team away day, the bill','Away day, final final costs'],n:['Coach','Canoes','Dry socks','Lunch','Second lunch','Trust falls','Plasters']}]),N=xshuf(T.n).slice(0,6).map(x=>[x,XR(40,900)]),bg=XP(['Dark Blue','Purple','Dark Red','Green']),L=XP([['Total bill, all of it','Paid so far, bravely','Still to pay, gulp'],['Everything, added up','Already handed over','What we still owe']]);
  const sh=mkSheet(XP(BADTAB),[150,100,30,92,92,60,60],[['title',XP(T.t)],['x1'],['hdr','Item','Cost','','Summary','Amount'],...N.map((r,i)=>['i'+i,...r]),['o1'],['note',XP(NOTES)]]);
  const S=[0,1,2].map(i=>sh.rows[3+i].c);S.forEach((c,i)=>c[3].v=L[i]);S[0][4].f='=SUM(B4:B9)';S[1][4].v=Math.round(N.reduce((a,r)=>a+r[1],0)*XR(30,80)/100);S[2][4].f='=E4-E5';
  paintAt(sh,2,2,0,1,{bg:colour(bg),fc:'#FFFFFF',b:1});paintAt(sh,2,2,1,1,{al:'r'});paintAt(sh,3,8,1,1,{fmt:'cur'});scrap(sh,8,9,3,4);
- return{sh,jobs:some([J.wipe(area('i5','o1',3,4),'Clear the leftover notes in D9:E10, colours and all'),J.fit(area('hdr','i2',3,3),'AutoFit column D to the summary, D3:D6',{safe:(x,r,c)=>c===4&&r>1&&r<6}),J.formats(area('hdr','i2',0,1),'Give the summary, D3:E6, the same format as A3:B6',area('hdr','i2',3,4)),opt(J.bold(area('i2','i2',3,4),'Make the last line of the summary bold, D6:E6')),opt(J.rename('Summary')),opt(J.size(area('title','title',0,0),'Make the title font size 16',16)),opt(J.bold(area('title','title',0,0),'Make the title bold')),opt(J.italic(area('note','note',0,0),'Put the source note under the table in italics')),J.grid()],3)}}},
-{tab:'Ledger',head:'Tidy the petty cash ledger',make(){
+ return{sh,jobs:some([J.wipe(area('i5','o1',3,4)),J.fit(area('hdr','i2',3,3),{safe:(x,r,c)=>c===4&&r>1&&r<6}),J.formats(area('hdr','i2',0,1),area('hdr','i2',3,4)),opt(J.bold(area('i2','i2',3,4))),opt(J.rename('Summary')),opt(J.size(area('title','title',0,0),16)),opt(J.bold(area('title','title',0,0))),opt(J.italic(area('note','note',0,0))),J.grid()],3)}}},
+{tab:'Ledger',make(){
  const N=xshuf(['Biscuits','More biscuits','Parking','Dave’s parking fine','Card for Linda','Cake for Linda','Linda’s other cake','Batteries','Emergency teabags','Raffle tickets']).slice(0,6);let d=serial(-XR(25,45));const d0=d,R=N.map(x=>[d+=XR(1,4),x,XR(3,38)+XP([0,.25,.5])]),k=XR(0,5);R.splice(k+1,0,[...R[k]]);
  const sh=mkSheet(XP(['Ledger',...BADTAB]),[110,210,100,110,60,60,60],[['hdr','Date','Payment','Out','Balance'],['open',d0,XP(['Float from the biscuit tin','Cash from the big safe']),'',XR(24,40)*10],...R.map((r,i)=>['i'+i,...r]),['x1'],['note',XP(['Receipts: mostly','Counted twice, two answers','Balance checked by torchlight'])]]);
  sh.rows[2].c[3].f='=D2-C3';paintAt(sh,0,0,2,3,{al:'r'});const list=(r,c)=>c<3&&r<=itemEnd();
- return{sh,jobs:some([J.dedupe(()=>({r1:itemTop(),r2:itemTop(),c1:0,c2:0}),'Remove the duplicate payment row from the table',list),job('gfill','down','Copy the Balance formula down to the last payment',area(itemTop,itemEnd,3,3),0,{after:'dedupe'}),J.date(area('open',itemEnd,0,0),'Show the numbers in the Date column as dates'),J.money(area('open',itemEnd,2,3),'Show the Out and Balance columns in pounds'),J.filter('hdr'),J.freezeTop(),opt(J.bold(area('hdr','hdr',0,3),'Make the header row bold')),opt(J.fill(area('hdr','hdr',0,3),'Fill the header row Grey','Grey')),opt(J.italic(area('note','note',0,0),'Put the note at the bottom in italics')),J.grid()],1)}}},
-{tab:'Sections',head:'Make the sections match',make(){
+ return{sh,jobs:some([J.dedupe(()=>({r1:itemTop(),r2:itemTop(),c1:0,c2:0}),list),job('gfill','down',area(itemTop,itemEnd,3,3),0,{after:'dedupe'}),J.date(area('open',itemEnd,0,0)),J.money(area('open',itemEnd,2,3)),J.filter('hdr'),J.freezeTop(),opt(J.bold(area('hdr','hdr',0,3))),opt(J.fill(area('hdr','hdr',0,3),'Grey')),opt(J.italic(area('note','note',0,0))),J.grid()],1)}}},
+{tab:'Sections',make(){
  const T=XP([{t:['Village fete takings, £','The fete, in numbers, £'],d:['Fri','Sat','Sun'],s:[['Food',['Cake stall','Hog roast','Tea tent','Fudge','Mystery jam']],['Games',['Tombola','Splat the rat','Coconut shy','Welly wanging','Guess the ferret']]]},{t:['Pub quiz scores by round','Quiz night, the official scores'],d:['Sport','Music','Maps'],s:[['Front bar',['Quizzy Rascal','Les Quizerables','Table by the loo','The Cheat Sheets']],['Back bar',['Agatha Quiztie','Two Pints Behind','The Regulars','Dave, alone']]]},{t:['Pets at work, treats eaten','Treats eaten, by office pet'],d:['May','June','July'],s:[['Dogs',['Biscuit','Sir Barks','Colin','Gravy']],['Cats',['Mittens','The Auditor','Chairman','Pickle']]]}]),[a,b]=T.s,bg=XP(['Dark Blue','Purple','Dark Red','Green']),big=/£/.test(T.t[0]),nums=()=>[0,1,2].map(()=>big?XR(1020,4900):XR(3,60)),pick=L=>xshuf(L).slice(0,3);
  const sh=mkSheet(XP(BADTAB),[180,100,100,100],[['title',XP(T.t)],['h1',a[0],...T.d],...pick(a[1]).map((x,i)=>['a'+i,x,...nums()]),['t1','Total'],['x1'],['h2',b[0],...T.d],...pick(b[1]).map((x,i)=>['b'+i,x,...nums()]),['t2','Total']]);
  const R=sh.rows[0].c;R[0].m=4;for(let c=1;c<4;c++)R[c].mh=1;paintAt(sh,1,1,0,3,{bg:colour(bg),fc:'#FFFFFF',b:1});if(big)paintAt(sh,2,5,1,3,{fmt:'comma'});paintAt(sh,5,5,0,3,{b:1,bt:1});for(const r of[1,7])paintAt(sh,r,r,1,3,{al:'r'});
- return{sh,jobs:some([J.unmerge(),J.sum(area('t1','t1',1,3),`Add up each column of ${a[0]} numbers in row 6`),J.sum(area('t2','t2',1,3),`Add up each column of ${b[0]} numbers in row 12`),J.formats(area('h1','t1',0,3),`Give the ${b[0]} section, A8:D12, the same format as ${a[0]}`,area('h2','t2',0,3)),opt(J.rename('Sections')),opt(J.bold(area('title','title',0,0),'Make the title bold')),opt(J.size(area('title','title',0,0),'Make the title font size 18',18)),J.grid()],2)}}},
-{tab:'Gantt',head:'Draw the Gantt chart',make(){
+ return{sh,jobs:some([J.unmerge(),J.sum(area('t1','t1',1,3)),J.sum(area('t2','t2',1,3)),J.formats(area('h1','t1',0,3),area('h2','t2',0,3)),opt(J.rename('Sections')),opt(J.bold(area('title','title',0,0))),opt(J.size(area('title','title',0,0),18)),J.grid()],2)}}},
+{tab:'Gantt',make(){
  const T=XP([{t:['The wedding plan, love and logistics','Wedding countdown'],n:['Book the barn','Taste the cakes','Seat the uncles','Taste them again'],m:'I do'},{t:['Moving house, the plan','House move, week by week'],n:['Pack the books','Pack the kettle','Find the kettle','Wave at the van'],m:'Get the keys'},{t:['Loft conversion, optimistic','The loft, step by step'],n:['Clear the loft','Find old photos','Look at photos','Build the stairs'],m:'Mind your head'},{t:['Moon landing, second go','Rocket plan, back of envelope'],n:['Draw a rocket','Build a rocket','Pack sandwiches','Wave goodbye'],m:'Lift-off'}]),c=XP(['Blue','Green','Orange','Purple']),d=dayAhead(2);
  let at=1;const bars=T.n.map((_,i)=>{const a=at,b=Math.min(5,a+XR(i?0:1,2));at=Math.min(5,XR(0,1)?b:b+1);return[a,b]}),end=6;
  const sh=mkSheet('Gantt',[170],[['title',XP(T.t)],['x1'],['hdr','Week starting',...[0,1,2,3,4,5].map(i=>d+i*7)],...T.n.map((x,i)=>['i'+i,x]),['m',T.m]]);sh.rows[7].c[end].v='◆';
- const bar=i=>{const[a,b]=bars[i],q=A1(3+i,a)+(b>a?':'+A1(3+i,b):'');return J.fill(area('i'+i,'i'+i,a,b),`Fill ${q} ${c} for “${T.n[i]}”`,c,{again:i>0})},M=area('m','m',end,end);
- return{sh,jobs:some([J.date(area('hdr','hdr',1,6),'Show the numbers in B3:G3 as dates'),bar(0),bar(1),bar(2),bar(3),J.text(M,'Give the ◆ milestone in G8 a Red font colour','Red'),opt(J.centre(M,'Centre the ◆ milestone in G8')),opt(J.bold(area('hdr','hdr',0,6),'Make the header row bold')),opt(J.bottom(area('hdr','hdr',0,6),'Put a border along the bottom of the header row')),J.freeze('i0'),opt(J.size(area('title','title',0,0),'Make the title font size 18',18)),J.grid()],1)}}},
-{tab:'Quantities',head:'Price up the building job',make(){
+ const bar=i=>J.fill(area('i'+i,'i'+i,...bars[i]),c,{again:i>0}),M=area('m','m',end,end);
+ return{sh,jobs:some([J.date(area('hdr','hdr',1,6)),bar(0),bar(1),bar(2),bar(3),J.text(M,'Red'),opt(J.centre(M)),opt(J.bold(area('hdr','hdr',0,6))),opt(J.bottom(area('hdr','hdr',0,6))),J.freeze('i0'),opt(J.size(area('title','title',0,0),18)),J.grid()],1)}}},
+{tab:'Quantities',make(){
  const S_=[['Groundworks',[['Dig a hole','m³',18,45],['Dig the right hole','m³',18,45],['Fill the first hole','m³',22,60],['Gravel','t',30,55]]],['Brickwork',[['Bricks','nr',1,2],['Mortar','m³',90,140],['Wall, mostly straight','m²',55,95],['Lintels','nr',25,70]]],['Roofing',[['Tiles','nr',1,3],['Battens','m',2,6],['Bucket, for now','nr',4,9],['Weathercock','nr',60,180]]],['Finishes',[['Magnolia paint','m²',5,12],['Skirting','m',6,14],['Door, opens inwards','nr',80,220],['Tea for the crew','nr',1,3]]]];
  const i0=XR(0,2),i1=XR(i0+1,3),pick=i=>[S_[i][0],xshuf(S_[i][1]).slice(0,3).map(([n,u,a,b])=>[n,XR(4,60),u,XR(a,b)+XP([0,.5])])],[a,b]=[pick(i0),pick(i1)];
  const sh=mkSheet(XP(['Quantities',...BADTAB]),[190,70,70,100,115,80,80],[['title',XP(['Garden wall, bill of quantities','Extension, bill of quantities','Bus shelter, deluxe'])],['hdr','Item','Qty','Unit','Rate','Amount'],['sa',a[0]],...a[1].map((r,i)=>['a'+i,...r]),['ta','Subtotal'],['sb',b[0]],...b[1].map((r,i)=>['b'+i,...r]),['tb','Subtotal']]);
  sh.rows[3].c[4].f='=B4*D4';sh.rows[8].c[4].f='=B9*D9';paintAt(sh,2,2,0,0,{b:1});paintAt(sh,7,7,0,0,{b:1});for(const c of[1,3,4])sh.rows[1].c[c].al='r';const tot=k=>area(k,k,0,4);
- return{sh,jobs:some([J.down(area('a0','a2',4,4),`Copy the ${a[0]} Amount formula down, E4 to E6`),J.sum(area('ta','ta',4,4),`Add up the ${a[0]} amounts in E7`),J.down(area('b0','b2',4,4),`Copy the ${b[0]} Amount formula down, E9 to E11`),J.sum(area('tb','tb',4,4),`Add up the ${b[0]} amounts in E12`),J.money(area('a0','tb',3,4),'Show the Rate and Amount columns in pounds, subtotals too'),opt(J.bold(tot('ta'),'Make the first subtotal row bold, A7:E7')),opt(J.top(tot('tb'),'Put a border along the top of the last subtotal row, A12:E12')),opt(J.bold(area('hdr','hdr',0,4),'Make the header row bold')),opt(J.fill(area('hdr','hdr',0,4),'Fill the header row Grey','Grey')),opt(J.size(area('title','title',0,0),'Make the title font size 16',16)),J.grid()],2)}}},
-{tab:'Recipe',head:'Cost the recipe properly',make(){
+ return{sh,jobs:some([J.down(area('a0','a2',4,4)),J.sum(area('ta','ta',4,4)),J.down(area('b0','b2',4,4)),J.sum(area('tb','tb',4,4)),J.money(area('a0','tb',3,4)),opt(J.bold(tot('ta'))),opt(J.top(tot('tb'))),opt(J.bold(area('hdr','hdr',0,4))),opt(J.fill(area('hdr','hdr',0,4),'Grey')),opt(J.size(area('title','title',0,0),16)),J.grid()],2)}}},
+{tab:'Recipe',make(){
  const T=XP([{t:['Lasagne for the whole street','Lasagne, seven layers of cost'],n:[['Mince, kg',2,7.5],['Pasta sheets, box',3,1.4],['Tomatoes, tin',6,.65],['Cheese, kg',1.5,8],['More cheese, kg',1.5,8],['Garlic, bulb',4,.35]]},{t:['Trifle, structurally sound','The great trifle, costed'],n:[['Sponge fingers, box',4,1.2],['Custard, litre',3,1.85],['Jelly, block',5,.75],['Cream, litre',2,3.6],['Sherry, bottle',1,9.5],['Sprinkles, tub',2,1.5]]},{t:['Curry night, medium to brave','Curry for twelve, one very hot'],n:[['Chicken, kg',3,6.8],['Rice, kg',2,1.9],['Onions, kg',2.5,.95],['Coconut milk, tin',6,1.1],['Chillies, bag',2,.8],['Milk, just in case',4,1.3]]}]),N=xshuf(T.n).slice(0,5),serves=XP([8,10,12,16]),comic=XR(0,1);
  const sh=mkSheet(XP(['Recipe',...BADTAB]),[190,80,110,115,70,70,70],[['title',XP(T.t)],['sv','Portions',serves],['x1'],['hdr','Ingredient','Qty','Unit cost','Line total'],...N.map((r,i)=>['i'+i,...r]),['total','Total cost'],['per','Cost per portion'],['note',XP(['Washing up not included','Tasting costs not shown','Seconds are extra'])]]);
  sh.rows[4].c[3].f='=B5*C5';sh.rows[10].c[3].f='=D10/B2';paintAt(sh,3,3,1,3,{al:'r'});if(comic)paintAt(sh,4,8,0,3,{fn:'Comic Sans MS'});
- return{sh,jobs:some([...(comic?[J.font(area('i0','i4',0,3),'Change the font of A5:D9 to Calibri')]:[]),J.down(area('i0','i4',3,3),'Copy the Line total formula down to the last ingredient'),J.sum(area('total','total',3,3),'Add up the Line total column in D10'),J.money(area('i0','per',2,3),'Show the costs in pounds, C5:D11'),J.bold(area('total','total',0,3),'Make the Total cost row bold'),opt(J.top(area('total','total',0,3),'Put a border along the top of the Total cost row')),opt(J.fill(area('per','per',0,3),'Fill the Cost per portion row, A11:D11, Yellow','Yellow')),opt(J.bold(area('hdr','hdr',0,3),'Make the header row bold')),opt(J.size(area('title','title',0,0),'Make the title font size 18',18)),opt(J.italic(area('note','note',0,0),'Put the note at the bottom in italics')),J.grid()],2)}}},
-{tab:'Stock',head:'Value the stock properly',make(){
+ return{sh,jobs:some([...(comic?[J.font(area('i0','i4',0,3))]:[]),J.down(area('i0','i4',3,3)),J.sum(area('total','total',3,3)),J.money(area('i0','per',2,3)),J.bold(area('total','total',0,3)),opt(J.top(area('total','total',0,3))),opt(J.fill(area('per','per',0,3),'Yellow')),opt(J.bold(area('hdr','hdr',0,3))),opt(J.size(area('title','title',0,0),18)),opt(J.italic(area('note','note',0,0))),J.grid()],2)}}},
+{tab:'Stock',make(){
  const N=xshuf([['MUG-WORLDS-OKAYEST',4,9],['SOCK-LEFT-ONLY',1,4],['GNOME-FISHING',9,18],['GNOME-GRUMPY',9,18],['UMBRELLA-INDOOR',7,15],['CANDLE-WET-DOG',5,14],['JIGSAW-999-PIECE',6,13],['TEAPOT-NO-SPOUT',8,20],['PLANT-PLASTIC',3,12]]).slice(0,6).map(([n,a,b])=>[n,XR(12,240),XR(a,b)+XP([.5,.99,.25])]);
  /* never dealt in the right order already */
  if(N.every((r,i)=>!i||N[i-1][1]*N[i-1][2]>=r[1]*r[2]))N.reverse();
  const sh=mkSheet(XP(['Stock',...BADTAB]),[200,80,115,125,60,50,50],[['title',XP(['Stock count, gift shop','What is on the shelves','Stockroom, bravely counted'])],['x1'],['hdr','SKU','Qty','Unit price','Value'],...N.map((r,i)=>['i'+i,...r]),['total','Total stock value'],['note',XP(['Counted by hand, twice','One gnome unaccounted for','Does not include the shop cat'])]]);
  sh.rows[3].c[3].f='=B4*C4';paintAt(sh,2,2,1,3,{al:'r'});const V=area(itemTop,itemEnd,3,3);
- return{sh,jobs:some([J.down(V,'Copy the Value formula down to the last product'),{k:'values',ok:false,make:()=>pasteJob('Replace the formulas in the Value column with plain values',V,V,'v',{after:'gfill'})},J.sortNums(()=>({r1:itemTop(),r2:itemTop(),c1:3,c2:3}),'Sort the table by Value, biggest first',(r,c)=>c===3&&r>=itemTop()-1&&r<=itemEnd()),job('autosum','sum','Add up the Value column in D10',area('total','total',3,3),0,{after:'sort'}),J.money(area(itemTop,'total',2,3),'Show the Price and Value columns in pounds, total too'),opt(J.bold(area('total','total',0,3),'Make the total row bold')),opt(J.top(area('total','total',0,3),'Put a border along the top of the total row')),opt(J.bold(area('hdr','hdr',0,3),'Make the header row bold')),opt(J.freeze('i0')),opt(J.italic(area('note','note',0,0),'Put the note at the bottom in italics')),J.grid()],2)}}},
-{tab:'Run sheet',head:'Get the run sheet ready for the day',make(){
+ return{sh,jobs:some([J.down(V),{k:'values',ok:false,make:()=>pasteJob(V,V,'v',{after:'gfill'})},J.sortNums(()=>({r1:itemTop(),r2:itemTop(),c1:3,c2:3}),(r,c)=>c===3&&r>=itemTop()-1&&r<=itemEnd()),job('autosum','sum',area('total','total',3,3),0,{after:'sort'}),J.money(area(itemTop,'total',2,3)),opt(J.bold(area('total','total',0,3))),opt(J.top(area('total','total',0,3))),opt(J.bold(area('hdr','hdr',0,3))),opt(J.freeze('i0')),opt(J.italic(area('note','note',0,0))),J.grid()],2)}}},
+{tab:'Run sheet',make(){
  const T=XP([{t:['Village fete, run sheet','Fete day, minute by minute'],h:9,n:['Put up the gazebo','Judge the marrows','Egg and spoon race','Raffle','Dog show'],l:['Put up the gazebo again, further from the road','Apologise to the runner-up in the marrows','Look for whoever has the raffle prizes'],p:['Main field','Tea tent','Car park','Bandstand']},{t:['Awards night, run sheet','The Staplers 2026, run sheet'],h:17,n:['Doors open','Welcome speech','Best Stapler award','Dinner','Disco'],l:['Remind the host how to say everyone’s name','Second welcome speech, by popular demand','Find the winner, who is in the car park'],p:['Ballroom','Foyer','Main stage','Kitchen']}]),A_=xshuf(T.l).slice(0,2),O=xshuf(['Priya','Tom','Linda','Dave','The vicar','Auntie Jean, with tongs','Whoever is nearest','Mr Pratt, if awake']),long=['Auntie Jean, with tongs','Whoever is nearest','Mr Pratt, if awake'];
  const p=XR(1,2),n=T.n.slice(0,4),L=[...n.slice(0,p),A_[0],...n.slice(p,3),A_[1],...n.slice(3)];let m=T.h*60;const own=O.slice(0,6);if(!own.some(x=>long.includes(x)))own[XR(0,5)]=long[0];
  const sh=mkSheet(XP(['Run sheet',...BADTAB]),[92,215,92,110,60,60,60],[['title',XP(T.t)],['x1'],['hdr','Time','Activity','Owner','Place'],...L.map((x,i)=>{const t=m;m+=XP([15,30,45,60]);return['i'+i,clockAt(Math.floor(t/60),t%60),x,own[i],XP(T.p)]}),['x2'],['note',XP(['If it rains, same plan, wetter','All times approximate, as ever','Keep Dave away from the microphone'])]]);
- return{sh,jobs:some([J.time(area('i0','i5',0,0),'Show the numbers in the Time column as times'),J.fit(area('hdr','i5',2,2),'AutoFit column C to the owners, C3:C9'),J.wrap(area('i0','i5',1,1),'Wrap the text in the Activity column, B4:B9'),J.bold(area('hdr','hdr',0,3),'Make the headings in row 3 bold'),opt(J.fill(area('hdr','hdr',0,3),'Fill the header row Grey','Grey')),opt(J.bottom(area('hdr','hdr',0,3),'Put a border along the bottom of the header row')),opt(J.size(area('title','title',0,0),'Make the title font size 18',18)),opt(J.italic(area('note','note',0,0),'Put the note at the bottom in italics')),opt(J.freeze('i0')),J.grid()],2)}}},
-{tab:'Rota',head:'Format the ward rota properly',make(){
+ return{sh,jobs:some([J.time(area('i0','i5',0,0)),J.fit(area('hdr','i5',2,2)),J.wrap(area('i0','i5',1,1)),J.bold(area('hdr','hdr',0,3)),opt(J.fill(area('hdr','hdr',0,3),'Grey')),opt(J.bottom(area('hdr','hdr',0,3))),opt(J.size(area('title','title',0,0),18)),opt(J.italic(area('note','note',0,0))),opt(J.freeze('i0')),J.grid()],2)}}},
+{tab:'Rota',make(){
  const N=xshuf(['Dr Payne','Dr Quick','Nurse Needham','Sister Ward','Matron Bell','Dr Stitch','Nurse Plaster','Dr Coffey']).slice(0,6),bg=XP(['Yellow','Orange','Grey']),C=N.map(()=>Array.from({length:6},()=>XP(['E','E','L','L','N','Off']))),n=(c,re)=>C.filter(r=>re.test(r[c])).length,D=[0,1,2,3,4,5];
  /* somebody has to be on each night */
  D.forEach(c=>{if(!n(c,/N/))C[XR(0,5)][c]='N'});
  const sh=mkSheet('Rota',[150],[['title',XP(['Ward 7 rota, strong tea edition','Ward rota, please do not swap','Rota for the ward with the good biscuits'])],['hdr','Staff','Thu','Fri','Sat','Sun','Mon','Tue'],...N.map((x,i)=>['i'+i,x,...C[i]]),['dy','On days',...D.map(c=>n(c,/E|L/))],['nt','On nights',...D.map(c=>n(c,/N/))],['total','Total on shift'],['key','E early, L late, N night']]);
- return{sh,jobs:some([J.sum(area('total','total',1,6),'Add up the staff on shift each day in row 11'),J.centre(area('hdr','total',1,6),'Centre the days, codes and counts, B2:G11'),J.fill(area('hdr','total',3,4),`Fill the weekend, D2:E11, ${bg}`,bg,{strict:0}),J.bold(area('total','total',0,6),'Make the Total on shift row bold'),opt(J.top(area('total','total',0,6),'Put a border along the top of the Total on shift row')),opt(J.bold(area('hdr','hdr',0,6),'Make the header row bold')),opt(J.size(area('title','title',0,0),'Make the title font size 16',16)),opt(J.italic(area('key','key',0,0),'Put the key at the bottom in italics')),opt(J.freeze('i0')),J.grid()],2)}}});
+ return{sh,jobs:some([J.sum(area('total','total',1,6)),J.centre(area('hdr','total',1,6)),J.fill(area('hdr','total',3,4),bg,{strict:0}),J.bold(area('total','total',0,6)),opt(J.top(area('total','total',0,6))),opt(J.bold(area('hdr','hdr',0,6))),opt(J.size(area('title','title',0,0),16)),opt(J.italic(area('key','key',0,0))),opt(J.freeze('i0')),J.grid()],2)}}});
 
 </script>
 <script>
@@ -1247,13 +1260,14 @@ function backdrop(c,W,H,col,L){const h=heat(),b=thump();c.fillStyle=col;c.fillRe
 function meter(c,x,y,w,h){const k=cl(G.warm||0,0,1),n=G.run.combo;c.fillStyle='rgba(0,0,0,.28)';rr(c,x,y,w,h,h/2);c.fill();if(k>.01){c.fillStyle=n>=15?'#ff7a45':n>=9?'#ffa03d':n>=5?MUS:'#ffffff';if(n>=9&&thump()>.1){c.save();c.shadowColor=c.fillStyle;c.shadowBlur=24*thump();rr(c,x,y,Math.max(h,w*k),h,h/2);c.fill();c.restore()}else{rr(c,x,y,Math.max(h,w*k),h,h/2);c.fill()}}c.fillStyle='rgba(13,18,26,.45)';for(const q of[5,9])c.fillRect(x+w*q/15-1.5,y,3,h)}
 
 /* ================= layout ================= */
-function layout(W,H,mode){const xl=mode==='excel';
- if(W>=H){const M=28,RC=420,w=W-RC-M*3,y=xl?94:M,bh=xl?322:168,my=y+bh+(xl?16:22);return{port:0,head:{x:M+4,y:48,w},banner:{x:M,y,w,h:bh},main:{x:M,y:my,w,h:H-my-M-6},side:{x:W-RC-M,y:M,w:RC,h:H-M*2-6}}}
+/* the instruction card stays small so the sheet can be big: G.keysUp goes from 0 to 1 as it opens to show the keys */
+function layout(W,H,mode){const xl=mode==='excel',grow=(a,b)=>a+(b-a)*(G.keysUp||0);
+ if(W>=H){const M=28,RC=420,w=W-RC-M*3,y=M,bh=xl?grow(134,240):168,my=y+bh+(xl?14:22);return{port:0,banner:{x:M,y,w,h:bh},main:{x:M,y:my,w,h:H-my-M-6},side:{x:W-RC-M,y:M,w:RC,h:H-M*2-6}}}
  /* the bottom sixth stays clear in a vertical clip, because Reels puts its buttons there */
  /* a slot for a face cam, top or bottom: the game squeezes into the rest */
- if(G.S.cam!=='off'){const S=560,top=G.S.cam==='top',y0=top?S+14:104,y1=top?H-104:H-S-16,x=36,w=W-x*2,y=y0+(xl?146:92),bh=xl?300:152,ky=y1-108,my=y+bh+16;
-  return{port:1,cam:1,y0,y1,slot:{x:0,y:top?0:H-S,w:W,h:S,top},name:top?H-52:58,hud:{x,y:y0,w,h:84},head:{x:x+4,y:y0+117,w},banner:{x,y,w,h:bh},main:{x,y:my,w,h:ky-16-my},keys:{x,y:ky,w,h:100},foot:y1}}
- const x=36,w=W-x*2,y=xl?332:316,bh=xl?394:200,ky=H-488,my=y+bh+20;return{port:1,hud:{x,y:xl?130:180,w,h:114},head:{x:x+4,y:290,w},banner:{x,y,w,h:bh},main:{x,y:my,w,h:ky-20-my},keys:{x,y:ky,w,h:186},name:H-246,foot:H-300}}
+ if(G.S.cam!=='off'){const S=560,top=G.S.cam==='top',y0=top?S+14:104,y1=top?H-104:H-S-16,x=36,w=W-x*2,y=y0+92,bh=xl?grow(134,258):152,ky=y1-108,my=y+bh+16;
+  return{port:1,cam:1,y0,y1,slot:{x:0,y:top?0:H-S,w:W,h:S,top},name:top?H-52:58,hud:{x,y:y0,w,h:84},banner:{x,y,w,h:bh},main:{x,y:my,w,h:ky-16-my},keys:{x,y:ky,w,h:100},foot:y1}}
+ const x=36,w=W-x*2,y=xl?256:316,bh=xl?grow(150,300):200,ky=H-488,my=y+bh+20;return{port:1,hud:{x,y:xl?130:180,w,h:114},banner:{x,y,w,h:bh},main:{x,y:my,w,h:ky-20-my},keys:{x,y:ky,w,h:186},name:H-246,foot:H-300}}
 
 /* ================= HUD ================= */
 function hudTimer(c,x,y,h,al,max){if(G.run.kind!=='timed'){txt(c,clock(G.run.time,G.run.kind==='race'),x,y+h*.55,{w:800,s:h,al,base:'middle',col:'#fff',max:max||400});return}
@@ -1296,25 +1310,70 @@ function hud(c,b){const R=G.run,s=b.h<100?96:124;meter(c,b.x,b.y-(b.h<100?12:22)
  hudTimer(c,b.x+6,b.y-6,s,'left');const K=b.h<100;txt(c,Math.round(G.shown).toLocaleString('en-GB'),b.x+b.w-4,b.y+(K?46:58),{w:800,s:K?56:70,al:'right',col:'#fff'});combo(c,b.x+b.w-4,b.y+(K?82:106),'right',K?32:40)}
 
 /* ================= Excel ================= */
-/* [label, keys, width, core]: core buttons always show, the rest only on a sheet that needs them */
-const RIB=[['Paste','HV',70,1],['Font','HFF',66,1],['Size','HFS',60,1],['B','H1',42,1],['I','H2',42,1],['U','H3',42],['abc','H4',54],['Border','HB',78,1],['Fill','HH',52,1],['Colour','HFC',78,1],['Left','HAL',54],['Mid','HAC',50],['Right','HAR',60],['Indent','H6',72],['Wrap','HW',62],['Merge','HM',72],['%','HP',42,1],[',','HK',42],['£','HAN',44],['Number','HN',84],['+.0','H0',52],['−.0','H9',52],['Insert','HI',70],['Delete','HD',74,1],['Format','HO',80,1],['Σ','HU',42,1],['Clear','HE',64,1],['Fill ↓','HFI',72],['Painter','HFP',82],['Copy','HC',62],['Sort','HS',58],['Find','HFD',58]];
-const RIBW=[['Freeze Panes','WF',170],['Gridlines','WVG',140]],RIBM=[['AutoSum','MU',120]],RIBP=[['Gridlines','PVG',140]],RIBA=[['Smallest first','ASA',190],['Largest first','ASD',180],['Filter','AT',100],['Remove Duplicates','AM',230]];
+/* The ribbon, set out as in Excel: tabs, then named sections. A section is a list of columns, a column a list of rows, a row a list of buttons.
+   A button is [keys, width, what it shows, extras]: ic an icon, m a menu below it, box a box showing the cell's own value, big the full height, on lit when the cell has it */
+const NFN={'':'General',num:'Number',cur:'Currency',pct:'Percentage',time:'Time',ltime:'Time',date:'Date',sdate:'Short Date',ldate:'Long Date'};
+const RB={paste:['HV',62,'Paste',{ic:'paste',m:1,big:1}],copy:['HC',104,'Copy',{m:1}],painter:['HFP',122,'Painter'],copyN:['HC',62,'',{ic:'copy',m:1}],painterN:['HFP',62,'',{ic:'painter'}],
+ font:['HFF',164,'',{m:1,box:q=>q.fn||'Calibri'}],size:['HFS',94,'',{m:1,box:q=>String(q.sz||11)}],up:['HFG',62,'A ▴'],down:['HFK',62,'A ▾'],
+ b:['H1',48,'B',{on:q=>q.b}],i:['H2',46,'I',{on:q=>q.i}],u:['H3',58,'U',{m:1,on:q=>q.u}],st:['H4',58,'ab',{on:q=>q.st}],border:['HB',66,'',{ic:'border',m:1}],fill:['HH',56,'',{ic:'fill'}],fc:['HFC',62,'',{ic:'fc'}],
+ al:['HAL',64,'',{ic:'al',on:q=>q.al==='l'}],ac:['HAC',64,'',{ic:'ac',on:q=>q.al==='c'}],ar:['HAR',64,'',{ic:'ar',on:q=>q.al==='r'}],out:['H5',54,'',{ic:'out'}],ind:['H6',54,'',{ic:'ind'}],wrap:['HW',88,'Wrap',{on:q=>q.wr}],merge:['HM',110,'Merge',{m:1,on:q=>q.m>1}],
+ nf:['HN',196,'',{m:1,box:q=>NFN[q.fmt||'']||'Accounting'}],acct:['HAN',74,'£',{m:1}],pct:['HP',52,'%'],comma:['HK',46,','],more:['H0',62,'.00'],less:['H9',54,'.0'],
+ ins:['HI',104,'Insert',{m:1}],del:['HD',104,'Delete',{m:1}],fmt:['HO',104,'Format',{m:1}],
+ sum:['HU',100,'Σ Sum',{m:1}],fil:['HFI',100,'Fill',{m:1}],clr:['HE',100,'Clear',{m:1}],sort:['HS',104,'Sort',{m:1}],find:['HFD',104,'Find',{m:1}]};
+const big=(k,w,t,ic,m)=>[k,w,t,{ic,m,big:1}];
+const RIB=[['Clipboard',[['paste']],[['copy'],['painter']]],['Font',[['font','size','up','down'],['b','i','u','st','border','fill','fc']]],['Alignment',[['out','ind','wrap'],['al','ac','ar','merge']]],['Number',[['nf'],['acct','pct','comma','more','less']]],['Cells',[['ins'],['del'],['fmt']]],['Editing',[['sum'],['fil'],['clr']],[['sort'],['find']]]];
+/* narrower, for vertical clips: the same sections in the same order, three rows deep */
+const RIBN=[['Clipboard',[['paste']],[['copyN'],['painterN']]],['Font',[['font','size'],['b','i','u','st','border'],['fill','fc','up','down']]],['Alignment',[['al','ac','ar'],['out','ind'],['wrap','merge']]],['Number',[['nf'],['acct','pct','comma'],['more','less']]],['Cells',[['ins'],['del'],['fmt']]],['Editing',[['sum'],['fil'],['clr']],[['sort'],['find']]]];
+const RIBT={P:[['Sheet Options',[[big('PVG',130,'Gridlines','border')]]]],M:[['Function Library',[[big('MU',130,'AutoSum','sum',1)]]]],
+ A:[['Sort & Filter',[[big('ASA',170,'Smallest first','az'),big('ASD',160,'Largest first','za'),big('AT',90,'Filter','filter')]]],['Data Tools',[[big('AM',210,'Remove Duplicates','dup')]]]],
+ W:[['Show',[[big('WVG',130,'Gridlines','border')]]],['Window',[[big('WF',160,'Freeze Panes','freeze',1)]]]]};
 const RTABS=[['File','F'],['Home','H'],['Insert','N'],['Page Layout','P'],['Formulas','M'],['Data','A'],['Review','R'],['View','W']];
-function tip(c,s,x,y,z,hot){c.font=fo(800,z);const w=Math.max(z*1.5,c.measureText(s).width+z*.7);c.fillStyle=hot?MUS:'#222a36';rr(c,x-w/2,y-z*.8,w,z*1.6,6);c.fill();c.strokeStyle=hot?INK:'#fff';c.lineWidth=2.5;c.stroke();txt(c,s,x,y+z*.06,{w:800,s:z,al:'center',base:'middle',col:hot?INK:'#fff'})}
-function ribbon(c,x,y,w,h,X,want){const p=X.path===null?null:X.path.join(''),view=X.mode==='dlg'?'A':p&&'PMAW'.includes(p[0])?p[0]:'H',th=h*.36,used=X.used&&X.usedN===X.n?X.used:(X.usedN=X.n,X.used=X.fixes.flatMap(f=>(typeof f.cmd==='function'?f.cmd():f.cmd).filter(q=>q.keys&&q.keys[0]==='Alt').map(q=>q.keys.slice(1).join('')))),/* the menu that is open, or the box that came from one, always has its button showing */ here=X.mode?{nf:'HN',acct:'HAN',font:'HFF',size:'HFS','pal:bg':'HH','pal:fc':'HFC'}[X.mode]:p&&p.length>1?p:'',HL=RIB.filter(q=>q[3]&&(w>1200||/H[1BEHO]|HV/.test(q[1]))||used.some(k=>k.startsWith(q[1]))||here&&(q[1].startsWith(here)||here.startsWith(q[1]))),list={W:RIBW,A:RIBA,M:RIBM,P:RIBP}[view]||HL,tot=Math.max(w>1200?960:760,HL.reduce((a,b)=>a+b[2]+4,0)+16),u=w/tot;
- c.fillStyle='#f3f3f1';rr(c,x,y,w,th+14,12);c.fill();
- let tx=x+20*u;const tz=Math.min(w>1200?26:21,20*u*1.05),A_={};
- for(const[t,k]of RTABS){const on=k===view;c.font=fo(on?800:600,tz);const tw=c.measureText(t).width;txt(c,t,tx,y+th*.55,{w:on?800:600,s:tz,base:'middle',col:on?XLG:'#4a4f57'});if(on){c.fillStyle=XLG;c.fillRect(tx,y+th-5,tw,5)}A_[k]=tx+tw/2;tx+=tw+20*u}
- c.fillStyle='#fff';c.fillRect(x,y+th,w,h-th);c.fillStyle='#d9dbd8';c.fillRect(x,y+h-2,w,2);
+/* a key on the ribbon: quiet until Alt is pressed, then dark, and yellow when it is the one to press */
+function tip(c,s,x,y,z,hot,quiet){c.font=fo(800,z);const w=Math.max(z*1.5,c.measureText(s).width+z*.7);c.fillStyle=hot?MUS:quiet?'#e9ece9':'#222a36';rr(c,x-w/2,y-z*.8,w,z*1.6,6);c.fill();c.strokeStyle=hot?INK:quiet?'#b9c0bb':'#fff';c.lineWidth=quiet&&!hot?1.5:2.5;c.stroke();txt(c,s,x,y+z*.06,{w:800,s:z,al:'center',base:'middle',col:hot?INK:quiet?'#3f464e':'#fff'})}
+/* small ribbon pictures, s high, centred on x,y */
+function icon(c,k,x,y,s){const h=s/2,L=(...p)=>{c.beginPath();for(let i=0;i<p.length;i+=4){c.moveTo(x+p[i]*h,y+p[i+1]*h);c.lineTo(x+p[i+2]*h,y+p[i+3]*h)}c.stroke()},B=(a,b,w,q,f)=>{if(f){c.fillStyle=f;c.fillRect(x+a*h,y+b*h,w*h,q*h)}c.strokeRect(x+a*h,y+b*h,w*h,q*h)};
+ c.save();c.strokeStyle='#333a42';c.lineWidth=Math.max(1.6,s*.075);c.lineCap='round';c.lineJoin='round';
+ if(k==='paste'){B(-.75,-.75,1.3,1.6,'#f2c879');B(-.45,-1,.7,.4,'#fff');B(-.1,-.2,.95,1.15,'#fff')}
+ else if(k==='copy'){B(-.7,-.85,1,1.3,'#fff');B(-.3,-.45,1,1.3,'#fff')}
+ else if(k==='painter'){B(-.8,-.85,1.3,.5,'#f2c879');L(.5,-.6,.8,-.6,.8,-.6,.8,-.05,.8,-.05,-.1,-.05,-.1,-.05,-.1,.2);B(-.28,.2,.36,.7)}
+ else if(k==='border'){B(-.8,-.8,1.6,1.6);L(0,-.8,0,.8,-.8,0,.8,0)}
+ else if(k==='fill'||k==='fc'){if(k==='fc')txt(c,'A',x,y-h*.2,{w:800,s:s*.85,al:'center',base:'middle',col:'#333a42'});else{c.beginPath();c.moveTo(x-h*.7,y-h*.1);c.lineTo(x,y-h*.85);c.lineTo(x+h*.6,y-h*.2);c.lineTo(x-h*.1,y+h*.45);c.closePath();c.stroke();c.fillStyle='#333a42';c.beginPath();c.arc(x+h*.75,y+h*.25,h*.17,0,7);c.fill()}c.fillStyle=k==='fill'?'#ffe100':'#e02020';c.fillRect(x-h*.85,y+h*.62,h*1.7,h*.36)}
+ else if(k==='al'||k==='ac'||k==='ar')[1.6,1,1.6,1].forEach((w,i)=>{const a=k==='al'?-.8:k==='ac'?-w/2:.8-w,b=-.7+i*.47;L(a,b,a+w,b)});
+ else if(k==='ind'||k==='out'){L(-.85,-.75,.85,-.75,.1,-.25,.85,-.25,.1,.25,.85,.25,-.85,.75,.85,.75);k==='ind'?L(-.85,0,-.2,0,-.45,-.28,-.2,0,-.45,.28,-.2,0):L(-.85,0,-.2,0,-.6,-.28,-.85,0,-.6,.28,-.85,0)}
+ else if(k==='sum')txt(c,'Σ',x,y,{w:800,s:s*1.1,al:'center',base:'middle',col:XLG});
+ else if(k==='az'||k==='za'){[.5,.95,1.4].forEach((w,i)=>{const b=-.6+i*.6;L(-.95,b,-.95+(k==='az'?w:1.9-w),b)});L(.8,-.75,.8,.75,.5,.45,.8,.75,1.1,.45,.8,.75)}
+ else if(k==='filter'){c.beginPath();[[-.85,-.75],[.85,-.75],[.2,.05],[.2,.8],[-.2,.55],[-.2,.05]].forEach(([a,b])=>c.lineTo(x+a*h,y+b*h));c.closePath();c.stroke()}
+ else if(k==='dup'){B(-.85,-.8,1,.45,'#bfe0cc');B(-.85,-.2,1,.45,'#bfe0cc');B(-.85,.4,1,.45);L(.45,.05,.95,.55,.95,.05,.45,.55)}
+ else if(k==='freeze'){B(-.85,-.8,1.7,1.6);c.fillStyle='#9fc9e8';c.fillRect(x-h*.8,y-h*.75,h*1.6,h*.45);c.fillRect(x-h*.8,y-h*.75,h*.5,h*1.5);L(-.85,-.3,.85,-.3,-.3,-.8,-.3,.8)}
+ c.restore()}
+function ribbon(c,x,y,w,h,X,want){const p=X.path===null?null:X.path.join(''),view=X.mode==='dlg'?'A':p&&RIBT[p[0]]?p[0]:'H',th=h*.23,gh=h*.12,narrow=w<1200,cell=X.at(X.sel.ar,X.sel.ac),/* the menu that is open, or the box that came from one, has its button lit */ here=X.mode?{nf:'HN',acct:'HAN',font:'HFF',size:'HFS','pal:bg':'HH','pal:fc':'HFC',dlg:'AM'}[X.mode]:p&&p.length>1?p:'';
+ const home=narrow?RIBN:RIB,of=b=>typeof b==='string'?RB[b]:b,rw=r=>r.reduce((a,b)=>a+of(b)[1]+3,-3),cw=q=>Math.max(...q.map(rw)),gw=g=>g.slice(1).reduce((a,q)=>a+cw(q)+6,-6),PAD=9,tot=home.reduce((a,g)=>a+gw(g)+PAD*2,0),u=w/tot;
+ c.fillStyle='#f3f3f1';rr(c,x,y,w,th+14,12);c.fill();c.fillStyle='#fff';c.fillRect(x,y+th,w,h-th);c.fillStyle='#d9dbd8';c.fillRect(x,y+h-2,w,2);
  const lit=p!==null&&X.mi>=0?(X.kids(X.path)[X.mi]||[])[0]:null;/* what the arrow keys are on */
- let bx=x+8*u;const bz=Math.min(24,17*u),mid=y+th+(h-th)*.45,pos={};
- for(const[l,k,bw]of list){const W_=bw*u,open=p!==null&&p.length>1&&k===p||here===k;if(open){c.fillStyle='#dcebe2';rr(c,bx,y+th+5,W_,h-th-12,6);c.fill()}
-  c.font=fo(600,bz);txt(c,l,bx+W_/2,mid,{w:l==='B'?800:600,s:bz,al:'center',base:'middle',col:'#222',max:W_-4,f:l==='I'?'Georgia, serif':undefined});
-  if(k==='HH'||k==='HFC'){c.fillStyle=k==='HH'?'#FFFF00':'#FF0000';c.fillRect(bx+W_*.2,mid+bz*.62,W_*.6,5)}
-  pos[k]=bx+W_/2;hit(bx,y+th,W_,h-th,()=>G.mouse(()=>X.click([...k])));
-  if(p!==null&&p.length&&k.startsWith(p)&&k!==p)tip(c,k.slice(p.length),bx+W_/2,y+h-bz*.42,bz*.86,want&&want===k[p.length]||lit===k[p.length]);bx+=W_+4*u}
- if(p==='')for(const[,k]of RTABS)tip(c,k,A_[k],y+th+2,tz*.95,want===k||lit===k);
- const at=k=>pos[k]||x+w/2;return{p,at,y:y+h}}
+ /* tabs, each with its key. The right end of the row is left free */
+ {let tz=Math.min(26,th*.66);const room=w-210,len=z=>{c.font=fo(800,z);return RTABS.reduce((a,[t])=>a+c.measureText(t).width+z*2.35,0)};tz*=Math.min(1,room/len(tz));let tx=x+tz*.6;
+  for(const[t,k]of RTABS){const on=k===view;c.font=fo(on?800:600,tz);const tw=c.measureText(t).width,W_=tw+tz*1.45;txt(c,t,tx,y+th*.5,{w:on?800:600,s:tz,base:'middle',col:on?XLG:'#4a4f57'});if(on){c.fillStyle=XLG;c.fillRect(tx,y+th-5,tw,5)}
+   tip(c,k,tx+tw+tz*.82,y+th*.5,tz*.68,p===''&&(want===k||lit===k),p!=='');if(X.menuNode([k])&&!X.menuNode([k]).old)hit(tx,y,W_,th,()=>G.mouse(()=>X.click([k])));tx+=W_+tz*.9}}
+ const pos={},top=y+th+4,bh=h-th-gh-6;
+ const button=(b,bx,by,W_,H_)=>{const[k,,label,o={}]=of(b),mid=by+H_/2,left=p!==null&&k.startsWith(p)&&k!==p&&p.length?k.slice(p.length):'',open=here===k||p!==null&&p.length>1&&k===p,z=Math.min(21*u,H_*.68,26),kz=z*.74,ks=left||k.slice(1);
+  if(open||o.on&&o.on(cell)){c.fillStyle=open?'#bfe0cc':'#dcebe2';rr(c,bx,by+1,W_,H_-2,5);c.fill()}
+  c.font=fo(800,kz);const kw=Math.max(kz*1.5,c.measureText(ks).width+kz*.7),hot=!!left&&(want===left[0]||lit===left[0]);
+  /* once Alt is down, buttons the next key cannot reach fade back */
+  const off=p!==null&&p.length>0&&!left&&!open;c.globalAlpha=off?.5:1;
+  const arrow=(ax,ay)=>{const a=z*.2;c.fillStyle='#5b6168';c.beginPath();c.moveTo(ax-a,ay-a*.5);c.lineTo(ax+a,ay-a*.5);c.lineTo(ax,ay+a*.8);c.fill()};
+  if(o.big){const cx=bx+W_/2;icon(c,o.ic,cx,by+H_*.23,Math.min(H_*.4,40));c.font=fo(600,z);const tw=Math.min(c.measureText(label).width,W_-(o.m?z:4));txt(c,label,cx-(o.m?z*.3:0),by+H_*.58,{w:600,s:z,al:'center',base:'middle',max:tw,col:'#222'});if(o.m)arrow(cx+tw/2+z*.12,by+H_*.58);tip(c,ks,cx,by+H_-kz*.85,kz,hot,!left)}
+  else{const kx=bx+W_-kw/2-2;let cx1=bx+3,cx2=kx-kw/2-2;if(o.m){arrow(cx2-z*.24,mid);cx2-=z*.5}
+   if(o.box){c.strokeStyle='#aeb4b0';c.lineWidth=1.5;c.strokeRect(bx+1,by+H_/2-z*.8,cx2+z*.5-bx-1,z*1.6);txt(c,o.box(cell),bx+7,mid+1,{w:600,s:z,base:'middle',max:cx2-bx-9,col:'#222'})}
+   else if(o.ic)icon(c,o.ic,(cx1+cx2)/2,mid,z*1.15);
+   else{const cx=(cx1+cx2)/2,s=label==='.00'||label==='.0'?z*.92:z;c.font=fo(600,s);const tw=Math.min(c.measureText(label).width,cx2-cx1);txt(c,label,cx,mid+1,{w:label==='B'?800:600,s,al:'center',base:'middle',max:cx2-cx1,col:'#222',f:label==='I'?'Georgia, serif':undefined});if(k==='H3'||k==='H4'){c.fillStyle='#222';c.fillRect(cx-tw/2,k==='H3'?mid+s*.48:mid+1,tw,2)}}
+   tip(c,ks,kx,mid,kz,hot,!left)}
+  c.globalAlpha=1;pos[k]=bx+W_/2;hit(bx,by,W_,H_,()=>G.mouse(()=>X.click([...k])))};
+ let gx=x;for(const g of RIBT[view]||home){const W_=(gw(g)+PAD*2)*u;let cx=gx+PAD*u;
+  for(const q of g.slice(1)){const rh=bh/q.length;q.forEach((r,j)=>{let bx=cx;for(const b of r){const bw=of(b)[1]*u;button(b,bx,top+j*rh,bw,rh);bx+=bw+3*u}});cx+=(cw(q)+6)*u}
+  txt(c,g[0],gx+W_/2,y+h-gh*.62,{w:600,s:gh*.86,al:'center',base:'middle',col:MUTE,max:W_-8});gx+=W_;c.fillStyle='#d9dbd8';if(gx<x+w-4)c.fillRect(gx-1,top+2,2,h-th-12)}
+ return{p,th,at:k=>pos[k]||x+w/2,y:y+h}}
+/* Show hint, at the right-hand end of the tab row: counts down, then can be clicked */
+function hintBtn(c,r,y,h){const s=Math.ceil(G.hintIn()),used=G.run.hint,on=!used&&!s,t=used?'Hint shown':s?`Hint in ${s}s`:'Show hint',z=Math.min(24,h*.8),w=156,x=r-w;c.fillStyle=on?MUS:'#e3e5e2';rr(c,x,y,w,h,7);c.fill();if(on){c.strokeStyle=INK;c.lineWidth=2.5;c.stroke()}txt(c,t,x+w/2,y+h*.54,{w:on?800:600,s:z,al:'center',base:'middle',col:on?INK:'#5b6168',max:w-12});if(on)hit(x-8,y-6,w+16,h+12,()=>G.hint())}
 function dropdown(c,rb,X,x,w,want,port,yb){const node=X.path&&X.path.length?X.menuNode(X.path):null,room=yb-rb.y-24,z0=port?34:32,rows=node&&node.menu?X.kids(X.path).length*1.75:0,z=rows?Math.min(z0,room/rows):z0;
  const box=(bw,bh,cx)=>{const bx=cl(cx-bw*.3,x+10,x+w-bw-10);card(c,bx,rb.y+4,bw,bh,{r:10,sh:7,line:3});return bx};
  if(node&&node.menu){const K=X.kids(X.path),bh=K.length*(z*1.75)+16;c.font=fo(600,z);const bw=Math.max(...K.map(([,n])=>c.measureText(n.l).width))+z*3.4,bx=box(bw,bh,rb.at(rb.p));
@@ -1380,7 +1439,7 @@ function drawSheet(c,sh,x,y,w,h,o={}){const u=w/(762-92*(o.cut||0)),hw=40*u,hh=h
  for(let r=0;r<ROWS&&o.live;r++)for(let k=0;k<COLS;k++)hit(X_[k],ya(r),X_[k+1]-X_[k],RH(r),e=>G.mouse(()=>G.run.xl.pick(r,k,e&&e.shiftKey)));
  c.restore()}
 function excelMain(c,b,L){const X=G.run.xl,gd=G.guide,want=gd&&G.showGuide()&&X.path!==null&&gd.steps[gd.live].next?gd.steps[gd.live].next.key:gd&&G.showGuide()&&X.mode&&gd.steps[gd.live].next?gd.steps[gd.live].next.key:null;X.use();
- card(c,b.x,b.y,b.w,b.h,{fill:'#fff',r:14});const rh=L.cam?84:L.port?98:92,fb=L.port?0:36,tb=L.cam?38:L.port?42:38,p=3;
+ card(c,b.x,b.y,b.w,b.h,{fill:'#fff',r:14});const rh=L.cam?166:L.port?176:158,fb=L.port?0:36,tb=L.cam?38:L.port?42:38,p=3;
  const ix=b.x+p,iw=b.w-p*2;const hs=HITS.length;const sy=b.y+p+rh+fb,shh=b.h-rh-fb-tb-p*2;
  const s=X.sel,Q=X.rng(),R=X.vis||Q,F=X.fix,/* the cells to select, shown even while the keys are held back. Once copied, the whole area to paste into */ t=gd&&gd.tgt&&!G.run.wipe?{...(F&&F.src&&F.far&&X.held(F)?F.dst():gd.tgt),type:F&&F.type}:null;
  if(G.run.wipe){const W_=G.run.wipe,k=ease((G.T-W_.t-.35)/.7),cut=ix+iw*k;drawSheet(c,W_.before,ix,sy,iw,shh,{cut:L.port});c.save();c.beginPath();c.rect(ix,sy,iw*k,shh);c.clip();drawSheet(c,W_.after,ix,sy,iw,shh,{cut:L.port});c.restore();c.fillStyle=MUS;c.fillRect(cut-6,sy,12,shh);
@@ -1389,27 +1448,26 @@ function excelMain(c,b,L){const X=G.run.xl,gd=G.guide,want=gd&&G.showGuide()&&X.
  else drawSheet(c,X.sh,ix,sy,iw,shh,{R,anchor:Q.r2>Q.r1||Q.c2>Q.c1+Math.max(0,X.at(s.ar,s.ac).m-1)?{r:s.ar,c:s.ac}:null,tgt:t,fx:G.run.fxCell,edit:X.edit,clip:X.clip,spec:X.spec&&X.spec.L,live:LIVE,cut:L.port?X.cut||0:0});
  if(fb){c.fillStyle='#fff';c.fillRect(ix,b.y+p+rh,iw,fb);c.fillStyle='#c4c8c5';c.fillRect(ix,b.y+p+rh+fb-2,iw,2);const q=X.at(s.ar,s.ac);txt(c,LET[s.ac]+(s.ar+1),ix+22,b.y+p+rh+fb*.52,{w:800,s:26,base:'middle'});txt(c,'fx',ix+112,b.y+p+rh+fb*.52,{w:400,s:26,f:'Georgia, serif',base:'middle',col:'#8b8f95'});txt(c,X.edit?X.edit.f:String(q.f||q.v),ix+156,b.y+p+rh+fb*.52,{w:400,s:28,f:CAL,base:'middle',max:iw-180})}
  /* sheet tabs */
- const ty=b.y+b.h-tb-p;c.fillStyle='#e6e9e6';rr(c,ix,ty,iw,tb,10);c.fill();let tx=ix+18;X.tabs.forEach((n,i)=>{const ren=!i&&X.fix&&X.fix.k==='rename',ed=!i&&X.mode==='tab';if(ed)n=X.typed||n;c.font=fo(i?600:800,24);const w=c.measureText(n).width+40,w8=X.wait==='tab'&&i===1;if(!i||w8){c.fillStyle=w8?MUS:'#fff';c.fillRect(tx,ty,w,tb-4)}txt(c,n,tx+w/2,ty+tb*.48,{w:i&&!w8?600:800,s:24,al:'center',base:'middle',col:i&&!w8?'#5b6168':XLG});if(!i){c.fillStyle=XLG;c.fillRect(tx,ty+tb-7,w,5)}if(ed||ren){c.strokeStyle=ed?'#107c41':'#e08a00';c.lineWidth=5;c.setLineDash(ed?[]:[12,8]);c.strokeRect(tx+1,ty-3,w-2,tb+1);c.setLineDash([])}if(w8)hit(tx,ty,w,tb,()=>X.input({key:'PgDn',ctrl:true}));tx+=w+4});
- const rb=ribbon(c,ix,b.y+p,iw,rh,X,want);dropdown(c,rb,X,ix,iw,want,L.port,b.y+b.h)}
+ const ty=b.y+b.h-tb-p;c.fillStyle='#e6e9e6';rr(c,ix,ty,iw,tb,10);c.fill();let tx=ix+18;X.tabs.forEach((n,i)=>{const ren=!i&&X.fix&&X.fix.k==='rename',ed=!i&&X.mode==='tab';if(ed)n=X.typed||n;c.font=fo(i?600:800,24);const w=c.measureText(n).width+40,w8=X.wait==='tab'&&i===1;if(!i||w8){c.fillStyle=w8?MUS:'#fff';c.fillRect(tx,ty,w,tb-4)}txt(c,n,tx+w/2,ty+tb*.48,{w:i&&!w8?600:800,s:24,al:'center',base:'middle',col:i&&!w8?'#5b6168':XLG});if(!i){c.fillStyle=XLG;c.fillRect(tx,ty+tb-7,w,5)}if(ed||ren){c.strokeStyle=ed?'#107c41':'#e08a00';c.lineWidth=5;c.setLineDash(ed?[]:[12,8]);c.strokeRect(tx+1,ty-3,w-2,tb+1);c.setLineDash([])}if(X.wait&&X.ti===i){c.strokeStyle=INK;c.lineWidth=4;c.strokeRect(tx+3,ty+2,w-6,tb-9)}/* a tap moves on where there is no keyboard; otherwise it takes the shortcut */if(w8&&G.touch)hit(tx,ty,w,tb,()=>G.press({key:'PgDn',ctrl:true},true));tx+=w+4});
+ const rb=ribbon(c,ix,b.y+p,iw,rh,X,want);if(G.hintable())hintBtn(c,ix+iw-8,b.y+p+4,(rb.th||rh*.36)-4);dropdown(c,rb,X,ix,iw,want,L.port,b.y+b.h)}
 const CLEAN=['Sheet clean!','Lovely work','Looks great','Client-ready','Spotless'];
 function excelBanner(c,b,L){const X=G.run.xl,g=G.guide;if(!g)return;const n=X.fixes.filter(f=>f.ok).length,tot=X.fixes.length,pad=30;card(c,b.x,b.y,b.w,b.h,{r:22});
  const a=ease((G.T-G.run.fixT)/.25),sl=RM.matches?0:(1-a)*60,show=G.showGuide();
  c.save();rr(c,b.x+2,b.y+2,b.w-4,b.h-4,20);c.clip();
- if(G.run.wipe){para(c,CLEAN[(G.run.sheets-1+CLEAN.length)%CLEAN.length],b.x+pad,b.y+16,b.w-pad*2,b.h-56,{s:L.port?130:150,w:800});progress(c,b.x+pad,b.y+b.h-16,b.w-pad*2,tot,tot);c.restore();return}
- const up=G.run.xl.wait?[]:X.fixes.filter(f=>!f.ok).slice(1,3).map((f,i)=>(i?'Then: ':'Next: ')+f.t).join('     '),coming=(y,z)=>{if(up.length)txt(c,up,b.x+pad+2,y,{w:600,s:z,base:'middle',col:'#77736a',max:b.w-pad*2})};
- const K=L.cam;const pill=(x,y,z)=>{if(!g.where)return 0;c.font=fo(800,z);const w=c.measureText(g.where).width+z*.9;c.fillStyle=INK;rr(c,x-w,y-z*.78,w,z*1.56,z*.4);c.fill();txt(c,g.where,x-w/2,y+z*.04,{w:800,s:z,al:'center',base:'middle',col:MUS});return w};
- if(!L.port){const pw=pill(b.x+b.w-pad,b.y+52,46);
-  if(!show){para(c,g.t,b.x+pad+sl,b.y+14,b.w-pad*2-pw-24,b.h-120,{s:100,w:800});coming(b.y+b.h-74,36);progress(c,b.x+pad,b.y+b.h-30,b.w-pad*2,n,tot);c.restore();return}
-  txt(c,g.t,b.x+pad+sl,b.y+52,{w:800,s:70,base:'middle',max:b.w-pad*2-pw-30});
-  const S_=g.steps,W_=S_.map(s=>s.st==='now'?1.75:s.st==='done'?.8:1.1),sum=W_.reduce((x,y)=>x+y),av=b.w-pad*2-(S_.length-1)*14;let x=b.x+pad;coming(b.y+110,32);const y=b.y+136,h=156;
-  S_.forEach((s,i)=>{const w=Math.min(av*W_[i]/sum,s.st==='now'?860:560);stepCard(c,s,i,x,y,w,h);x+=w+14});progress(c,b.x+pad,b.y+b.h-14,b.w-pad*2,n,tot)}
- else{const pw=pill(b.x+b.w-pad,b.y+(K?48:58),K?42:46);const T_=para(c,g.t,b.x+pad+sl,b.y+(K?8:14),b.w-pad*2-pw-20,show?(K?80:112):b.h-110,{s:K?60:68,w:800});coming(show?b.y+(K?106:150):b.y+b.h-62,K?29:32);
-  if(show){const i=g.live,s=g.steps[i];stepCard(c,s,i,b.x+pad-6,b.y+(K?128:178),b.w-pad*2+12,K?142:172,g.steps.length)}progress(c,b.x+pad,b.y+b.h-16,b.w-pad*2,n,tot)}
- c.restore()}
+ if(G.run.wipe){txt(c,CLEAN[(G.run.sheets-1+CLEAN.length)%CLEAN.length],b.x+pad,b.y+(b.h-22)/2,{w:800,s:84,base:'middle',max:b.w-pad*2});progress(c,b.x+pad,b.y+b.h-14,b.w-pad*2,tot,tot);c.restore();return}
+ /* the range, then what to do there. Only the next job is shown after the current one */
+ const tag=(s,x,y,z,bg,col)=>{if(!s)return 0;c.font=fo(800,z);const w=c.measureText(s).width+z*.9;c.fillStyle=bg;rr(c,x,y-z*.78,w,z*1.56,z*.4);c.fill();txt(c,s,x+w/2,y+z*.04,{w:800,s:z,al:'center',base:'middle',col});return w+z*.5};
+ const x0=b.x+pad+sl,y1=b.y+(L.port&&!L.cam?52:46),pw=tag(g.where,x0,y1,44,INK,MUS);txt(c,g.t,x0+pw,y1,{w:800,s:66,base:'middle',max:b.w-pad*2-pw});
+ const y2=y1+(L.port&&!L.cam?56:51),z=30,col='#77736a',up=X.wait?null:X.fixes.filter(f=>!f.ok)[1];let x=b.x+pad+2;
+ if(up){x+=txt(c,'Next:',x,y2,{w:600,s:z,base:'middle',col})+z*.5;x+=tag(X.whereOf(up),x,y2,z*.86,'#e4dfd2','#5f5b52');txt(c,up.t,x,y2,{w:600,s:z,base:'middle',col,max:b.x+b.w-pad-x})}
+ else if(X.wait&&!X.pgdn)txt(c,'In full screen, Ctrl+PgDn does this in one step',x,y2,{w:600,s:z,base:'middle',col,max:b.w-pad*2});
+ if(show){const S_=g.steps,y=y2+23,h=b.y+b.h-24-y;if(h>60){if(L.port)stepCard(c,S_[g.live],g.live,b.x+pad-6,y,b.w-pad*2+12,h,S_.length);
+  else{const W_=S_.map(s=>s.st==='now'?1.75:s.st==='done'?.8:1.1),sum=W_.reduce((x,y)=>x+y),av=b.w-pad*2-(S_.length-1)*14;let x=b.x+pad;S_.forEach((s,i)=>{const w=Math.min(av*W_[i]/sum,s.st==='now'?860:560);stepCard(c,s,i,x,y,w,h);x+=w+14})}}}
+ progress(c,b.x+pad,b.y+b.h-12,b.w-pad*2,n,tot);c.restore()}
 function progress(c,x,y,w,n,t){const g=8,s=(w-g*(t-1))/t;for(let i=0;i<t;i++){c.fillStyle=i<n?OK:i===n?MUS:'#dcd6c8';rr(c,x+i*(s+g),y-5,s,8,4);c.fill()}}
 function stepCard(c,s,i,x,y,w,h,of){const now=s.st==='now',done=s.st==='done';c.fillStyle=now?'#ffe9ad':done?'#dff1e6':'#efeadf';rr(c,x,y,w,h,16);c.fill();if(now){c.strokeStyle='#e08a00';c.lineWidth=5;c.stroke()}
- const port=!!of;if(done){txt(c,'✓',x+w/2,y+h*.36,{al:'center',base:'middle',w:800,s:60,col:'#17603a'});txt(c,s.l,x+w/2,y+h*.74,{al:'center',base:'middle',w:600,s:32,col:'#17603a',max:w-20});return}
- const sm=port&&h<150,z=sm?40:port?46:now?46:36,k=sm?64:port?80:now?74:58,P=22;c.globalAlpha=now?1:.62;txt(c,(of&&of>1?`${i+1}/${of}  `:'')+s.l,x+P,y+(sm?32:port?40:36),{w:800,s:z,base:'middle',max:w-P*2});capRow(c,stepItems(s),x+P,y+(sm?60:port?74:now?66:74),k,w-P*2,'left');c.globalAlpha=1}
+ const port=!!of;if(done){txt(c,'✓',x+w/2,y+h*.36,{al:'center',base:'middle',w:800,s:h*.38,col:'#17603a'});txt(c,s.l,x+w/2,y+h*.74,{al:'center',base:'middle',w:600,s:h*.22,col:'#17603a',max:w-20});return}
+ const L_=port||now,z=h*(L_?.29:.24),k=h*(L_?.47:.38),P=22;c.globalAlpha=now?1:.62;txt(c,(of&&of>1?`${i+1}/${of}  `:'')+s.l,x+P,y+h*.24,{w:800,s:z,base:'middle',max:w-P*2});capRow(c,stepItems(s),x+P,y+h*(L_?.43:.48),k,w-P*2,'left');c.globalAlpha=1}
 
 /* ================= question games ================= */
 function qBanner(c,b,L,t,sub,bad){card(c,b.x,b.y,b.w,b.h,{r:22,fill:bad?'#ffe1da':PAPER});if(L.cam){txt(c,t,b.x+30,b.y+52,{w:800,s:62,base:'middle',max:b.w-60});txt(c,sub,b.x+30,b.y+112,{w:600,s:40,base:'middle',col:MUTE,max:b.w-60})}else if(L.port){txt(c,t,b.x+30,b.y+70,{w:800,s:74,base:'middle',max:b.w-60});txt(c,sub,b.x+30,b.y+146,{w:600,s:46,base:'middle',col:MUTE,max:b.w-60})}else{txt(c,t,b.x+30,b.y+62,{w:800,s:72,base:'middle',max:b.w-60});txt(c,sub,b.x+30,b.y+126,{w:600,s:40,base:'middle',col:MUTE,max:b.w-60})}}
@@ -1470,7 +1528,7 @@ function drawStage(c,W,H,live){LIVE=!!live;const R=G.run,mode=R.now,L=layout(W,H
  const MY=L.cam?(L.y0+L.y1)/2:H/2;
  c.save();const sk=G.T-(G.shake||-9);if(sk<.35&&!RM.matches)c.translate(Math.sin(sk*70)*16*(1-sk/.35),Math.cos(sk*55)*7*(1-sk/.35));
  if(L.port){hud(c,L.hud);keysCard(c,L.keys,false);txt(c,G.S.handle||'Slide factory',W/2,L.name,{f:HAND,w:400,s:L.cam?46:58,al:'center',base:'middle',col:'#fff',max:W-120})}else side(c,L.side);
- if(mode==='excel'){txt(c,R.xl.head,L.head.x,L.head.y+4,{w:800,s:L.cam?48:L.port?72:68,base:'middle',col:'#fff',max:L.head.w-(L.port?0:190)});if(!L.port&&!R.wipe){const F_=R.xl.fixes,n=F_.filter(f=>f.ok).length;txt(c,`${Math.min(F_.length,n+1)} of ${F_.length}`,L.head.x+L.head.w-8,L.head.y+8,{w:800,s:44,al:'right',base:'middle',col:'#ffffffd9'})}if(R.combo>=9){const b=L.main,p=RM.matches?.6:.35+.65*thump();c.strokeStyle=`rgba(255,${R.combo>=15?122:176},61,${p})`;c.lineWidth=14;rr(c,b.x-5,b.y-5,b.w+10,b.h+10,20);c.stroke()}excelMain(c,L.main,L);excelBanner(c,L.banner,L)}
+ if(mode==='excel'){if(R.combo>=9){const b=L.main,p=RM.matches?.6:.35+.65*thump();c.strokeStyle=`rgba(255,${R.combo>=15?122:176},61,${p})`;c.lineWidth=14;rr(c,b.x-5,b.y-5,b.w+10,b.h+10,20);c.stroke()}excelMain(c,L.main,L);excelBanner(c,L.banner,L)}
  if(mode==='spot'){spotMain(c,L.main,L);const q=R.q;q&&q.st==='wrong'?wrongBanner(c,L,q):qBanner(c,L.banner,L,'What’s wrong with this slide?',G.touch?'Tap it':'Press 1 to 6, or click it')}
  if(mode==='buzz'){buzzMain(c,L.main,L);const q=R.q;q&&q.st==='wrong'?wrongBanner(c,L,q):qBanner(c,L.banner,L,q&&q.st==='right'?'That’s the one!':'Finish the buzzword',G.touch?'Tap the missing word':'Press 1 to 4')}
  effects(c,W,H,L);c.restore();
@@ -1507,7 +1565,7 @@ const copy=o=>JSON.parse(JSON.stringify(o));
 const HOOK={excel:[['Fix this sheet','Keyboard only'],['No mouse','Just Excel shortcuts'],['Can you beat this?','Excel, no mouse']],race:[['Speedrun of the day','Three sheets, no mouse'],['Same three sheets','What’s your time?']],prace:[['Meeting Prep speedrun','18 questions, one clock'],['Same 18 questions','What’s your time?']],prep:[['Meeting prep','How many can you get?'],['Spot the mistake','Before I do']]};
 /* The two speedruns of the day. Raise v when the sheets or the questions change, so today's best is never a time on different ones.
    day is where today's best is saved, and end is what the end screen says by time. */
-const GOAL=3,ROUND=6,WRONG=5,DAILY={race:{v:3,day:'day',unit:'Sheet',end:[[60,'Excel speedrunner'],[90,'Seriously quick'],[130,'Great pace'],[1e9,'Run complete!']]},prace:{v:1,day:'pday',unit:'Round',end:[[50,'Totally meeting ready'],[75,'Sharp eyes, sharp words'],[110,'Great prep'],[1e9,'Run complete!']]}};
+const GOAL=3,ROUND=6,WRONG=5,DAILY={race:{v:4,day:'day',unit:'Sheet',end:[[60,'Excel speedrunner'],[90,'Seriously quick'],[130,'Great pace'],[1e9,'Run complete!']]},prace:{v:1,day:'pday',unit:'Round',end:[[50,'Totally meeting ready'],[75,'Sharp eyes, sharp words'],[110,'Great prep'],[1e9,'Run complete!']]}};
 const todays=m=>{const D=DAILY[m],b=S[D.day];return b&&b.d===today()&&b.v===D.v?b:null};
 /* everyone gets the same speedruns on the same day */
 const today=()=>{const d=new Date();return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
@@ -1520,13 +1578,18 @@ function newRun(mode,demo){G.fx=[];G.cast=[];G.shown=0;G.held={};const D=DAILY[m
  G.run={mode,kind:race?'race':free?'free':'timed',time:0,goal:GOAL,splits:[],pb:best,day,unit:D?D.unit:'',now:prep?'spot':'excel',qn:0,left:demo?60:len,len,score:0,combo:0,comboT:0,top:0,hits:0,miss:0,clicks:0,keys:0,jobKeys:0,quick:99,fixes:0,right:0,lv:{spot:0,buzz:0},qs:mode==='prace'?dayQs(day,GOAL):null,state:demo?'play':'count',st:G.T,xl:null,q:null,wipe:null,fxCell:null,fixT:G.T,hook:best?['Speedrun of the day','Time to beat: '+clock(best.time,1)]:pickA(HOOK[mode]),ba:null,beat:-1,sheets:0};
  G.run.xl=new Excel(onXL,mode==='race'?{seed:day}:undefined);if(G.run.now!=='excel')ask();aim()}
 G.mult=()=>1+.2*Math.min(G.run.combo,15);
-/* practice always shows the keys. A speedrun keeps them back until you have been stuck for a while, unless the setting is on */
-G.showGuide=()=>G.run.kind!=='race'||S.hints||G.home||G.run.xl.wait==='tab'||G.T-G.run.fixT>12;
+/* practice always shows the keys. A speedrun shows them only when you click Show hint, which can be clicked once you have been on a job for HINT seconds, unless the setting is on */
+const HINT=14;G.hintable=()=>G.run.kind==='race'&&!S.hints&&!G.home&&G.run.now==='excel'&&!G.run.wipe&&!G.run.xl.wait;
+G.hintIn=()=>Math.max(0,HINT-(G.T-G.run.fixT));
+G.showGuide=()=>!G.hintable()||G.run.hint;
+G.hint=()=>{const r=G.run;if(!r||r.state!=='play'||G.paused||!G.hintable()||r.hint||G.hintIn()>0)return;if(!G.touch)r.clicks++;r.hint=true;snd('menu')};
+/* does Ctrl+PgDn reach the page? Only in full screen or in the launcher's own window. In a normal window Chrome changes browser tab with it */
+const FULL=matchMedia('(display-mode: fullscreen),(display-mode: standalone)'),pgdn=()=>FULL.matches||!!document.fullscreenElement;
 const level=k=>{const n=G.run.lv[k];return n<3?1:n<8?2:3};
 /* practice deals two slides, then two buzzwords, and so on */
 function ask(){const r=G.run;if(r.now==='excel')return;const i=r.qn++,q=r.qs?r.qs[i]:(i>>1)%2?buzzQ():spotQ(level('spot'));r.now=q.kind;Object.assign(q,{st:'ask',t0:G.T,wrong:[],p:-1});r.q=q}
 /* recompute the guide, and set a target time when a new job starts */
-function aim(fresh){const X=G.run.xl;G.guide=X.guide();if(fresh!==false&&G.guide){let n=0;G.guide.steps.forEach(s=>{if(s.n)n+=s.n;else if(s.moves)s.moves.forEach(m=>n+=m.n);else n+=(s.sep==='>'?s.caps.length:1)*Math.max(1,s.rep||1)});n+=G.guide.extra||0;G.run.par=1.8+n*.5;G.run.parKeys=n;G.run.jobKeys=0;G.run.fixT=G.T}}
+function aim(fresh){const X=G.run.xl;X.pgdn=pgdn();if(fresh!==false)G.run.hint=false;G.guide=X.guide();if(fresh!==false&&G.guide){let n=0;G.guide.steps.forEach(s=>{if(s.n)n+=s.n;else if(s.moves)s.moves.forEach(m=>n+=m.n);else n+=(s.sep==='>'?s.caps.length:1)*Math.max(1,s.rep||1)});n+=G.guide.extra||0;G.run.par=1.8+n*.5;G.run.parKeys=n;G.run.jobKeys=0;G.run.fixT=G.T}}
 function score(base,fast,R,clean){const r=G.run;r.combo++;r.comboT=G.T;r.top=Math.max(r.top,r.combo);r.hits++;const p=Math.round(base*G.mult()*(fast?1.5:1)/10)*10;r.score+=p;
  G.fx.push({k:'pop',t:G.T,s:'+'+p,R},{k:'spark',t:G.T,n:fast?34:18,R});snd('done',r.combo);if(fast){snd('fast');G.fx.push({k:'stamp',t:G.T,s:clean?'Perfect!':'Fast!',col:clean?OK:undefined})}
  if(r.combo%5===0){snd('mile',r.combo);G.fx.push({k:'banner',t:G.T+.15,s:`${r.combo} in a row`,s2:CHEER[Math.min(4,r.combo/5-1)]});G.shake=G.T+.15}
@@ -1565,11 +1628,14 @@ G.answer=(i,click)=>{const r=G.run,q=r&&r.q;if(!q||r.state!=='play'||r.now==='ex
 function tick(dt){G.T+=dt;const r=G.run;if(!r)return;G.shown+=(r.score-G.shown)*Math.min(1,dt*9);const t=G.T-r.st;G.warm=(G.warm||0)+(Math.min(1,r.combo/15)-(G.warm||0))*Math.min(1,dt*8);
  /* the music has moved on: say so */
  const m=G.look&&G.look.m;if(m&&m!==G.mark&&r.state==='play'){G.mark=m;const w={corp:['Module 1','Working with confidence'],rock:['MODULE 2','Turn it up']}[m.k];if(w&&!G.home){G.fx.push({k:'module',hot:m.k==='rock',t:G.T,s:w[0],s2:w[1]});if(m.k==='rock')G.shake=G.T}}
+ /* the instruction card opens to make room for the keys. It keeps its size while a clean sheet is shown off */
+ if(r.xl&&!r.wipe){const to=+!!G.showGuide();G.keysUp=RM.matches||G.keysUp===undefined?to:G.keysUp+(to-G.keysUp)*Math.min(1,dt*14);if(Math.abs(to-G.keysUp)<.005)G.keysUp=to}
  if(r.xl){const R=r.xl.rng(),v=r.xl.vis||(r.xl.vis={...R}),k=RM.matches?1:Math.min(1,dt*26);for(const q of['r1','r2','c1','c2'])v[q]+=(R[q]-v[q])*k;const g=G.guide&&G.guide.tgt,wide=z=>z&&z.c2===6&&z.c1>0,X=r.xl;X.cut=(X.cut??1)+((wide(R)||wide(g)?0:1)-(X.cut??1))*(RM.matches?1:Math.min(1,dt*9))}
+ if(r.xl&&r.xl.wait&&r.xl.pgdn!==pgdn())G.dirty=true;
  if(G.dirty){G.dirty=false;const f=r.xl.fix;if(!r.wipe){aim(f!==r.lastFix);r.lastFix=f}}
  if(r.state==='count'){const b=Math.floor(t/.8);if(b!==r.beat&&b<3){r.beat=b;snd('beat')}if(t>=2.4){r.state='play';r.fixT=G.T;if(r.q)r.q.t0=G.T;snd('go');G.mark=null;mStart(r.mode);if(!S.heard&&MTR[A.tr].own&&S.track!=='off'){S.heard=1;save()}}return}
  if(r.state!=='play')return;
- if(r.wipe){if(G.T-r.wipe.t>(r.kind==='race'?1.35:1.75)||r.skip){r.wipe=null;r.skip=0;if(r.kind==='race'&&r.sheets>=r.goal){finish();return}r.xl.use();if(document.fullscreenElement&&!G.home){r.xl.wait='tab'}else{r.xl.newSheet();r.xl.vis=null;cut()}r.lastFix=null;aim()}return}
+ if(r.wipe){if(G.T-r.wipe.t>(r.kind==='race'?1.35:1.75)||r.skip){const early=r.skip;r.wipe=null;r.skip=0;if(r.kind==='race'&&r.sheets>=r.goal){finish();return}r.xl.use();if(!G.home)r.xl.wait='tab';else{r.xl.newSheet();r.xl.vis=null;cut()}r.lastFix=null;aim();/* the key that cut the before and after short counts */if(early)G.press(early)}return}
  const q=r.q,quiz=r.now!=='excel';if(!quiz||q.st!=='wrong')r.time+=dt;
  if(quiz&&q.st!=='ask'){if(G.T-q.ta>(q.st==='wrong'?READ:q.kind==='spot'?0:.75))nextQ();return}
  if(r.kind!=='timed')return;const was=Math.ceil(r.left);if(!quiz||q.st!=='wrong')r.left-=dt;if(Math.ceil(r.left)<was&&r.left<5&&r.left>0)snd('beat');
@@ -1597,7 +1663,7 @@ function castKey(k){const X=G.run.xl,C=G.cast;if(k.ctrl&&k.alt&&X.path&&!X.path.
  else if(X.mode&&!X.mode.startsWith('pal'))C.push({toks:[K],seq:true,font:X.mode,n:1,t:G.T});
  else{const t=[...(k.ctrl?['Ctrl']:[]),...(k.ctrl&&k.alt?['Alt']:[]),...(k.shift?['Shift']:[]),K];if(l&&!l.seq&&!l.done&&l.toks.join()===t.join()&&G.T-l.t<1.6){l.n++;l.t=G.T}else C.push({toks:t,n:1,t:G.T})}
  if(C.length>12)C.shift()}
-G.press=(k,tap)=>{const r=G.run;if(r&&r.wipe&&!G.paused&&!G.home&&G.T-r.wipe.t>.9)r.skip=1;if(!r||r.state!=='play'||G.paused||r.wipe||k.key==='Alt'&&k.ctrl)return;if(r.now!=='excel'){if(/^[1-6]$/.test(k.key))G.answer(+k.key-1,false);else if(k.key==='Enter'||k.key==='Space')G.carryOn();return}
+G.press=(k,tap)=>{const r=G.run;if(r&&r.wipe&&!G.paused&&!G.home&&G.T-r.wipe.t>.9)r.skip=k;if(!r||r.state!=='play'||G.paused||r.wipe||k.key==='Alt'&&k.ctrl)return;if(r.now!=='excel'){if(/^[1-6]$/.test(k.key))G.answer(+k.key-1,false);else if(k.key==='Enter'||k.key==='Space')G.carryOn();return}
  if(tap&&!G.touch)r.clicks++;r.keys++;r.jobKeys++;r.ghost=null;castKey(k);snd('key');r.xl.input(k);G.dirty=true};
 G.mouse=fn=>{const r=G.run;if(!r||r.state!=='play'||G.paused||r.wipe||r.now!=='excel')return;if(!G.touch)r.clicks++;G.cast.push({toks:[G.touch?'Tap':'Click'],n:1,t:G.T,label:''});if(G.cast.length>12)G.cast.shift();r.xl.use();fn();G.dirty=true};
 /* tapping Ctrl on its own opens the paste options, as in Excel */
@@ -1605,7 +1671,7 @@ let lone=false;
 addEventListener('keydown',e=>{lone=e.key==='Control'&&(lone||!e.repeat);
  /* F9 starts again. F5 is Go To in Excel, so it must never reload the page in the middle of a run */
  if(/^F[59]$/.test(e.key)&&!G.home&&G.run){e.preventDefault();if(e.key==='F9'){if(!e.repeat)start(G.run.mode);return}}
- if(/^F\d+$/.test(e.key)&&!(/^F([2458]|10)$/.test(e.key)&&!e.altKey&&!(e.key==='F10'&&e.shiftKey)&&!G.home&&G.run&&G.run.state==='play'))return;if(e.key==='Alt')e.preventDefault();const at=document.activeElement,typing=at?.tagName==='INPUT'&&at.type==='text';if(typing||at?.tagName==='SELECT'&&G.home&&e.key!=='Escape'){if(typing&&/^(Enter|Escape)$/.test(e.key))at.blur();return}
+ if(/^F\d+$/.test(e.key)&&!(/^F([24568]|10)$/.test(e.key)&&!e.altKey&&!(e.key==='F10'&&e.shiftKey)&&!G.home&&G.run&&G.run.state==='play'))return;if(e.key==='Alt')e.preventDefault();const at=document.activeElement,typing=at?.tagName==='INPUT'&&at.type==='text';if(typing||at?.tagName==='SELECT'&&G.home&&e.key!=='Escape'){if(typing&&/^(Enter|Escape)$/.test(e.key))at.blur();return}
  const plain=!e.ctrlKey&&!e.metaKey&&!e.altKey,K=e.key.length===1?e.key.toLowerCase():e.key;
  if(!$('#watch').hidden){if(K==='Escape'||K==='Enter'){e.preventDefault();watch(false)}return}
  if(G.home){const open=!$('#cfg').hidden;if(plain&&open&&(K==='Escape'||K==='s')){e.preventDefault();cfg(false)}else if(plain&&!open&&/^[1-4]$/.test(K)){e.preventDefault();start(['race','prace','excel','prep'][K-1])}else if(plain&&!open&&(K==='s'||K==='5')){e.preventDefault();cfg(true)}else if(plain&&K==='f'){e.preventDefault();toggleFS()}return}
