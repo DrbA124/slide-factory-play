@@ -69,7 +69,7 @@ h1{font-size:clamp(44px,5.8vw,108px);line-height:.95;letter-spacing:-.035em;marg
       <button class="mode" data-mode="prep" style="--c:#a8442f"><span>Meeting Prep practice<small data-best="prep" data-t="Spot mistakes, finish buzzwords"></small></span><kbd>4</kbd></button>
       <button class="mode" id="cfgo" style="--c:#fffdf8;--t:#1d2430"><span>Settings<small id="cfgs"></small></span><kbd>S</kbd></button>
     </div>
-    <p class="foot"><span id="rank"></span><span>Version 28 Dec, 13:51</span></p>
+    <p class="foot"><span id="rank"></span><span>Version 29 Dec, 11:13</span></p>
     </div>
     <section id="cfg" aria-labelledby="cfgh" hidden>
     <div class="cfgt"><h1 id="cfgh">Settings</h1><button class="btn go" id="cfgx">Done (Esc)</button></div>
@@ -80,7 +80,7 @@ h1{font-size:clamp(44px,5.8vw,108px);line-height:.95;letter-spacing:-.035em;marg
       </div>
       <h2>Screen</h2><div class="set">
         <div class="seg"><div><button data-set="view" data-v="wide">Wide</button><button data-set="view" data-v="tall">Vertical</button></div></div>
-        <button class="tog" data-set="fs">Play in full screen</button><button class="tog" id="fsb">Full screen now (F)</button><b id="f11" hidden>Press F11 for full screen</b>
+        <button class="tog" id="fsb">Full screen now (F)</button><b id="f11" hidden>Press F11 for full screen</b>
       </div>
       <h2>Face cam</h2><div class="set">
         <div class="seg"><div><button data-set="cam" data-v="off">None</button><button data-set="cam" data-v="top">Space at the top</button><button data-set="cam" data-v="bottom">Space at the bottom</button></div></div>
@@ -100,7 +100,7 @@ h1{font-size:clamp(44px,5.8vw,108px);line-height:.95;letter-spacing:-.035em;marg
   <div id="demo" aria-hidden="true"></div>
 </div>
 <button id="pb" hidden>Pause</button>
-<div id="pause" hidden><div class="box"><h2>Paused</h2><p>The clock has stopped. Take your time.</p><div class="row"><button class="btn go" id="rs">Carry on (Esc)</button><button class="btn" id="fn" hidden>Finish and see score</button><button class="btn" id="rr">Restart (F9)</button><button class="btn" id="qt">Menu (M)</button></div></div></div>
+<div id="pause" hidden><div class="box"><h2 id="pt">Paused</h2><p id="pp">The clock has stopped. Take your time.</p><div class="row"><button class="btn go" id="rs">Carry on (Esc)</button><button class="btn" id="fn" hidden>Finish and see score</button><button class="btn" id="rr">Restart (F9)</button><button class="btn" id="qt">Menu (M)</button></div></div></div>
 <div id="end" hidden><div class="row"><button class="btn go" id="sv">Save clip (S)</button><button class="btn" id="wt">Watch clip</button><span id="nr" hidden>To film it, press Win + Alt + R</span><button class="btn" id="ag">Play again (R)</button><button class="btn" id="mn">Menu (M)</button></div></div>
 <div id="watch" hidden><div><video id="vid" controls loop playsinline></video><button class="btn go" id="cw">Close</button></div></div>
 <script>
@@ -1460,7 +1460,6 @@ function excelBanner(c,b,L){const X=G.run.xl,g=G.guide;if(!g)return;const n=X.fi
  const x0=b.x+pad+sl,y1=b.y+(L.port&&!L.cam?52:46),pw=tag(g.where,x0,y1,44,INK,MUS);txt(c,g.t,x0+pw,y1,{w:800,s:66,base:'middle',max:b.w-pad*2-pw});
  const y2=y1+(L.port&&!L.cam?56:51),z=30,col='#77736a',up=X.wait?null:X.fixes.filter(f=>!f.ok)[1];let x=b.x+pad+2;
  if(up){x+=txt(c,'Next:',x,y2,{w:600,s:z,base:'middle',col})+z*.5;x+=tag(X.whereOf(up),x,y2,z*.86,'#e4dfd2','#5f5b52');txt(c,up.t,x,y2,{w:600,s:z,base:'middle',col,max:b.x+b.w-pad-x})}
- else if(X.wait&&!X.pgdn)txt(c,'In full screen, Ctrl+PgDn does this in one step',x,y2,{w:600,s:z,base:'middle',col,max:b.w-pad*2});
  if(show){const S_=g.steps,y=y2+23,h=b.y+b.h-24-y;if(h>60){if(L.port)stepCard(c,S_[g.live],g.live,b.x+pad-6,y,b.w-pad*2+12,h,S_.length);
   else{const W_=S_.map(s=>s.st==='now'?1.75:s.st==='done'?.8:1.1),sum=W_.reduce((x,y)=>x+y),av=b.w-pad*2-(S_.length-1)*14;let x=b.x+pad;S_.forEach((s,i)=>{const w=Math.min(av*W_[i]/sum,s.st==='now'?860:560);stepCard(c,s,i,x,y,w,h);x+=w+14})}}}
  progress(c,b.x+pad,b.y+b.h-12,b.w-pad*2,n,tot);c.restore()}
@@ -1548,11 +1547,11 @@ function endCard(c,W,H,L){const R=G.run,a=G.T-R.st,P=L.port,K=L.cam,ba=R.ba,cx=P
 /* The run loop, keyboard, scoring, clip recorder and menus. */
 {
 const $=s=>document.querySelector(s),KEY='slideFactory.v3';
-const DEF={best:{},xp:0,hints:false,track:'mix',cam:'bottom',day:{},sound:true,rec:true,fs:false,len:0,view:'wide',handle:'',cfg:2};
+const DEF={best:{},xp:0,hints:false,track:'mix',cam:'bottom',day:{},sound:true,rec:true,len:0,view:'wide',handle:'',cfg:2};
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const S={...DEF,...saved,best:{...(saved.best||{})}};if(saved.music===false&&!saved.track)S.track='off';delete S.music;
-/* older saves: not full screen unless asked for, and a space for a face cam */
-if(!saved.cfg){S.fs=false;if(S.cam==='off')S.cam='bottom'}/* and practice has no time limit unless one is chosen after this */if((saved.cfg||0)<2)S.len=0;S.cfg=2;delete S.coach;
+/* older saves: a space for a face cam */
+if(!saved.cfg&&S.cam==='off')S.cam='bottom';/* and practice has no time limit unless one is chosen after this */if((saved.cfg||0)<2)S.len=0;S.cfg=2;delete S.coach;delete S.fs;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const RANKS=[[0,'Analyst'],[10000,'Associate'],[40000,'Manager'],[120000,'Partner']];
 const rankOf=x=>RANKS.filter(r=>x>=r[0]).pop();
@@ -1579,12 +1578,12 @@ function newRun(mode,demo){G.fx=[];G.cast=[];G.shown=0;G.held={};const D=DAILY[m
  G.run.xl=new Excel(onXL,mode==='race'?{seed:day}:undefined);if(G.run.now!=='excel')ask();aim()}
 G.mult=()=>1+.2*Math.min(G.run.combo,15);
 /* practice always shows the keys. A speedrun shows them only when you click Show hint, which can be clicked once you have been on a job for HINT seconds, unless the setting is on */
-const HINT=14;G.hintable=()=>G.run.kind==='race'&&!S.hints&&!G.home&&G.run.now==='excel'&&!G.run.wipe&&!G.run.xl.wait;
+const HINT=8;G.hintable=()=>G.run.kind==='race'&&!S.hints&&!G.home&&G.run.now==='excel'&&!G.run.wipe&&!G.run.xl.wait;
 G.hintIn=()=>Math.max(0,HINT-(G.T-G.run.fixT));
 G.showGuide=()=>!G.hintable()||G.run.hint;
 G.hint=()=>{const r=G.run;if(!r||r.state!=='play'||G.paused||!G.hintable()||r.hint||G.hintIn()>0)return;if(!G.touch)r.clicks++;r.hint=true;snd('menu')};
-/* does Ctrl+PgDn reach the page? Only in full screen or in the launcher's own window. In a normal window Chrome changes browser tab with it */
-const FULL=matchMedia('(display-mode: fullscreen),(display-mode: standalone)'),pgdn=()=>FULL.matches||!!document.fullscreenElement;
+/* does Ctrl+PgDn reach the page? Only in full screen, F11 included, or in the launcher's own window. In a normal window Chrome changes browser tab with it */
+const FULL=matchMedia('(display-mode: fullscreen)'),APP=matchMedia('(display-mode: standalone)'),isFull=()=>FULL.matches||!!document.fullscreenElement,pgdn=()=>isFull()||APP.matches;
 const level=k=>{const n=G.run.lv[k];return n<3?1:n<8?2:3};
 /* practice deals two slides, then two buzzwords, and so on */
 function ask(){const r=G.run;if(r.now==='excel')return;const i=r.qn++,q=r.qs?r.qs[i]:(i>>1)%2?buzzQ():spotQ(level('spot'));r.now=q.kind;Object.assign(q,{st:'ask',t0:G.T,wrong:[],p:-1});r.q=q}
@@ -1689,11 +1688,18 @@ addEventListener('blur',()=>{G.held={};if(!G.home&&G.run&&G.run.state==='play'&&
 
 /* ================= full screen and pause ================= */
 const canFS=()=>document.fullscreenEnabled&&document.documentElement.requestFullscreen;
-async function goFS(){if(!canFS()||document.fullscreenElement)return;try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await navigator.keyboard?.lock?.()}catch(e){}}
+/* a run is only played in full screen, wherever the browser has it */
+const needFS=()=>canFS()&&!G.touch&&!isFull();let entering=false;
+async function goFS(){if(!canFS()||isFull())return;entering=true;try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}entering=false;/* so Esc reaches the game. Not waited for, as it can be slow to answer */if(document.fullscreenElement)navigator.keyboard?.lock?.().catch(()=>{})}
+/* out of full screen part way through a run, or refused it: stop until it is back */
+function fsCheck(){if(!G.home&&!G.paused&&!entering&&G.run&&G.run.state!=='end'&&needFS())pause()}
+/* the pause screen says why the game has stopped */
+function pauseText(){const f=needFS();$('#pt').textContent=f?'Back to full screen?':'Paused';$('#pp').textContent=f?'Slide factory is played in full screen, so your shortcuts reach the game and not the browser.':'The clock has stopped. Take your time.';$('#rs').textContent=f?'Full screen and carry on (Enter)':'Carry on (Esc)'}
+FULL.addEventListener('change',pauseText);
 function toggleFS(){document.fullscreenElement?document.exitFullscreen().catch(()=>{}):goFS()}
-document.addEventListener('fullscreenchange',()=>{$('#fsb').textContent=document.fullscreenElement?'Leave full screen (F)':'Full screen now (F)';if(!document.fullscreenElement&&!G.home&&G.run&&G.run.state!=='end')pause()});
-function pause(){if(G.paused||!G.run||G.run.state==='end')return;G.paused=true;G.held={};mStop();$('#pause').hidden=false;$('#fn').hidden=G.run.kind!=='free'||!G.run.hits;$('#rs').focus();if(rec&&rec.mr.state==='recording')rec.mr.pause()}
-function resume(){if(S.fs&&!G.touch)goFS();G.paused=false;$('#pause').hidden=true;if(G.run.state==='play')mGo();if(rec&&rec.mr.state==='paused')rec.mr.resume();document.activeElement?.blur()}
+document.addEventListener('fullscreenchange',()=>{$('#fsb').textContent=document.fullscreenElement?'Leave full screen (F)':'Full screen now (F)';pauseText()});
+function pause(){if(G.paused||!G.run||G.run.state==='end')return;G.paused=true;G.held={};mStop();pauseText();$('#pause').hidden=false;$('#fn').hidden=G.run.kind!=='free'||!G.run.hits;$('#rs').focus();if(rec&&rec.mr.state==='recording')rec.mr.pause()}
+async function resume(){if(needFS()){await goFS();if(needFS()||!G.paused)return}G.paused=false;$('#pause').hidden=true;if(G.run.state==='play')mGo();if(rec&&rec.mr.state==='paused')rec.mr.resume();document.activeElement?.blur()}
 
 /* ================= clip recorder: 1080x1920, ready for Reels ================= */
 let rec=null,clip=null,DL=null;const cc=document.createElement('canvas');cc.width=1080;cc.height=1920;const cx=cc.getContext('2d',{alpha:false});
@@ -1726,7 +1732,7 @@ function watch(on){const v=$('#vid');$('#watch').hidden=!on;if(on){v.src=clip.ur
 /* ================= screens ================= */
 /* the settings screen takes the place of the menu */
 function cfg(on){$('#cfg').hidden=!on;$('#main').hidden=on;if(!on){clearTimeout(tasteT);mStop()}(on?$('#cfgx'):$('#cfgo')).focus({preventScroll:true});scrollTo(0,0)}
-function start(mode){clearTimeout(tasteT);G.home=false;G.paused=false;$('#home').hidden=true;$('#end').hidden=true;$('#pause').hidden=true;$('#pb').hidden=false;document.activeElement?.blur();mic();if(S.fs&&!G.touch)goFS();aInit();A.ctx&&A.ctx.resume();mStop();newRun(mode);recStart()}
+function start(mode){clearTimeout(tasteT);G.home=false;G.paused=false;$('#home').hidden=true;$('#end').hidden=true;$('#pause').hidden=true;$('#pb').hidden=false;document.activeElement?.blur();mic();if(!G.touch)goFS();aInit();A.ctx&&A.ctx.resume();mStop();newRun(mode);recStart()}
 function showEnd(){$('#pb').hidden=true;endButtons();$('#end').hidden=false}
 function home(){recDrop();mStop();G.home=true;G.paused=false;$('#end').hidden=true;$('#pause').hidden=true;$('#pb').hidden=true;$('#home').hidden=false;$('#cfg').hidden=true;$('#main').hidden=false;newRun('excel',true);menu()}
 function menu(){document.querySelectorAll('[data-best]').forEach(e=>{const k=e.dataset.best,b=S.best[k];e.textContent=DAILY[k]?(todays(k)?`Today ${clock(todays(k).time,1)}, record ${clock(b,1)}`:b?`New today. Record ${clock(b,1)}`:e.dataset.t):S.len===0?e.dataset.t+'. No time limit':b?'Best '+b.toLocaleString('en-GB'):e.dataset.t});
@@ -1741,7 +1747,7 @@ $('#tk').onchange=e=>{S.track=A.music=e.target.value;save();clearTimeout(tasteT)
 $('#cfgo').onclick=()=>cfg(true);$('#cfgx').onclick=()=>cfg(false);
 $('#fn').onclick=()=>{G.paused=false;$('#pause').hidden=true;if(rec&&rec.mr.state==='paused')rec.mr.resume();finish()};$('#rr').onclick=()=>start(G.run.mode);
 $('#handle').value=S.handle;$('#handle').addEventListener('input',e=>{S.handle=e.target.value.slice(0,28);save()});
-$('#fsb').onclick=toggleFS;if(!canFS()){$('#fsb').hidden=true;$('[data-set=fs]').hidden=true;$('#f11').hidden=G.touch}$('#pb').onclick=pause;$('#rs').onclick=resume;$('#qt').onclick=home;$('#ag').onclick=()=>start(G.run.mode);$('#mn').onclick=home;$('#sv').onclick=saveClip;$('#wt').onclick=()=>watch(true);$('#cw').onclick=()=>watch(false);
+$('#fsb').onclick=toggleFS;if(!canFS()){$('#fsb').hidden=true;$('#f11').hidden=G.touch}$('#pb').onclick=pause;$('#rs').onclick=resume;$('#qt').onclick=home;$('#ag').onclick=()=>start(G.run.mode);$('#mn').onclick=home;$('#sv').onclick=saveClip;$('#wt').onclick=()=>watch(true);$('#cw').onclick=()=>watch(false);
 if(!canRec)document.querySelector('[data-set=rec]').hidden=true;
 
 /* ================= painting ================= */
@@ -1757,7 +1763,7 @@ cv.addEventListener('pointerdown',e=>{if(G.home||G.paused)return;const x=(e.clie
 /* the menu demo plays itself by following the guide */
 let bot=0;function autoplay(dt){const r=G.run;if(!r||r.state!=='play'||r.wipe)return;bot-=dt;if(bot>0)return;const g=G.guide;if(!g||G.dirty)return;const n=g.steps[g.live].next;if(!n)return;G.press(n);const fresh=r.xl.path===null&&!r.xl.mode;bot=['Up','Down','Left','Right'].includes(n.key)?.3:fresh?1.1:.5}
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!G.paused){if(G.home&&RM.matches){/* still picture */}else{G.look=mLook();if(G.home)autoplay(dt);tick(dt)}}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;fsCheck();if(!G.paused){if(G.home&&RM.matches){/* still picture */}else{G.look=mLook();if(G.home)autoplay(dt);tick(dt)}}
  paint();if(rec&&!G.paused&&now-rec.last>=32){rec.last=now;drawStage(cx,1080,1920,false)}requestAnimationFrame(frame)}
 G.start=start;G.home_=home;
 menu();newRun('excel',true);requestAnimationFrame(frame);
