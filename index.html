@@ -78,7 +78,7 @@ h1{font-size:clamp(44px,5.8vw,108px);line-height:.95;letter-spacing:-.035em;marg
       <button class="mode" data-mode="prep" style="--c:#a8442f"><span>Meeting Prep practice<small data-best="prep" data-t="Spot mistakes, finish buzzwords"></small></span><kbd>4</kbd></button>
       <button class="mode" id="cfgo" style="--c:#fffdf8;--t:#1d2430"><span>Settings<small id="cfgs"></small></span><kbd>S</kbd></button>
     </div>
-    <p class="foot"><span id="rank"></span><span>Version 30 Dec, 09:20</span><button class="cnt" id="cnt" hidden>Plays are counted anonymously. Details and off switch</button></p>
+    <p class="foot"><span id="rank"></span><span>Version 30 Dec, 09:26</span><button class="cnt" id="cnt" hidden>Plays are counted anonymously. Details and off switch</button></p>
     </div>
     <section id="cfg" aria-labelledby="cfgh" hidden>
     <div class="cfgt"><h1 id="cfgh">Settings</h1><button class="btn go" id="cfgx">Done (Esc)</button></div>
@@ -2145,9 +2145,9 @@ function resultPicture(c,R,date,site){const W=1080,H=1920,race=R.kind==='race',x
    The key can only add events, not read them, so it is safe in a public page.
    The id is random. It says that two visits came from the same browser, and nothing about whose. */
 const Stats=(()=>{
-const PROJECT='phc_o2Xab3WryMHqGm3oQvAYYA4eAREVx93SJDUgjgrtoQHo',URL_='https://eu.i.posthog.com/i/v0/e/',HOST='drba124.github.io',ID='slideFactory.id';
+const PROJECT='phc_o2Xab3WryMHqGm3oQvAYYA4eAREVx93SJDUgjgrtoQHo',URL_='https://eu.i.posthog.com/i/v0/e/',HOSTS=['slidefactory.win','drba124.github.io'],ID='slideFactory.id';
 const NAMES={race:'Excel speedrun',prace:'Meeting Prep speedrun',excel:'Excel Practice',prep:'Meeting Prep practice'};
-const can=!!PROJECT&&location.hostname===HOST&&!navigator.globalPrivacyControl;
+const can=!!PROJECT&&HOSTS.includes(location.hostname)&&!navigator.globalPrivacyControl;
 let on=false,opened=false;
 /* the id, and whether this is the first visit */
 function who(){let id=localStorage.getItem(ID);if(id)return[id,false];id=crypto.randomUUID();localStorage.setItem(ID,id);return[id,true]}
@@ -2355,7 +2355,7 @@ function endButtons(){const b=$('#sv'),w=$('#wt'),n=$('#nr'),can=S.rec&&canRec,o
 /* ================= sharing ================= */
 /* A link carries one speedrun: which game, the day, the version of its sheets, the splits in tenths of a second, and a name.
    It opens the same sheets on any day, with that time to beat. Nothing is stored anywhere else. */
-const SITE='drba124.github.io/slide-factory-play',LINK='Copy “beat my time” link (C)',PIC='Save picture (P)';
+const SITE='slidefactory.win',LINK='Copy “beat my time” link (C)',PIC='Save picture (P)';
 const linkFor=r=>`https://${SITE}/?beat=${[r.mode,r.day,DAILY[r.mode].v,...r.splits.map(t=>Math.floor(t*10))].join('.')}${S.handle.trim()?'&by='+encodeURIComponent(S.handle.trim()):''}`;
 /* anyone can write a link, so only one that makes sense counts. OLD is a real link whose sheets have changed since */
 let OLD=false;function readLink(q){const p=new URLSearchParams(q),m=/^(race|prace)\.(20\d{6})\.(\d{1,4})\.(\d{2,5})\.(\d{2,5})\.(\d{2,5})$/.exec(p.get('beat')||'');if(!m)return null;const[,mode,day]=m,s=[+m[4]/10,+m[5]/10,+m[6]/10];if(!(s[0]<s[1]&&s[1]<s[2]))return null;if(+m[3]!==DAILY[mode].v){OLD=true;return null}
