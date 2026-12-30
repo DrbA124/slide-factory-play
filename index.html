@@ -77,7 +77,7 @@ h1{font-size:clamp(44px,5.8vw,108px);line-height:.95;letter-spacing:-.035em;marg
       <button class="mode" data-mode="prep" style="--c:#a8442f"><span>Meeting Prep practice<small data-best="prep" data-t="Spot mistakes, finish buzzwords"></small></span><kbd>4</kbd></button>
       <button class="mode" id="cfgo" style="--c:#fffdf8;--t:#1d2430"><span>Settings<small id="cfgs"></small></span><kbd>S</kbd></button>
     </div>
-    <p class="foot"><span id="rank"></span><span>Version 30 Dec, 08:57</span><button class="cnt" id="cnt" hidden>Plays are counted anonymously. Details and off switch</button></p>
+    <p class="foot"><span id="rank"></span><span>Version 30 Dec, 09:00</span><button class="cnt" id="cnt" hidden>Plays are counted anonymously. Details and off switch</button></p>
     </div>
     <section id="cfg" aria-labelledby="cfgh" hidden>
     <div class="cfgt"><h1 id="cfgh">Settings</h1><button class="btn go" id="cfgx">Done (Esc)</button></div>
@@ -1071,7 +1071,7 @@ const STRUCT=new Set(['insRow','insCol','delRow','delCol','shift','sort','dedup'
 class Excel{
  constructor(emit,o){this.emit=emit||(()=>{});this.seed=o&&o.seed;/* practice says how much it wants each job */this.want=o&&o.want;this.last=null;this.spec=null;if(this.seed!=null)XRN=seeded(this.seed);
   /* every scene once, with a table after every second one, starting anywhere */
-  const T=xshuf(TPL);this.order=xshuf(o&&o.scene?SCENES.filter(x=>x.tab===o.scene):[...SCENES,...T.slice(0,5)]);if(this.seed==null){if(this.order[0].tab===Excel.first&&this.order.length>1)this.order.push(this.order.shift());if(this.want)this.lead(0);Excel.first=this.order[0].tab}XRN=Math.random;this.n=0;this.close();this.edit=null;this.clip=null;this.wait=null;this.newSheet()}
+  const T=xshuf(TPL);this.order=this.seed!=null?daySheets(this.seed):xshuf(o&&o.scene?SCENES.filter(x=>x.tab===o.scene):[...SCENES,...T.slice(0,5)]);if(this.seed==null){if(this.order[0].tab===Excel.first&&this.order.length>1)this.order.push(this.order.shift());if(this.want)this.lead(0);Excel.first=this.order[0].tab}XRN=Math.random;this.n=0;this.close();this.edit=null;this.clip=null;this.wait=null;this.newSheet()}
  /* deal a sheet n times and keep the one with the most wanted jobs on it */
  deal(t,n){let best=null;for(let i=0;i<n;i++){const d=t.make?t.make():makeSheet(this.n,t);if(n>1){cur.sh=d.sh;const ids=new Map(d.jobs.map(j=>{const f={...j,...j.make()};return[SKILL.id(f),this.want(f)]}));d.w=[...ids.values()].reduce((a,b)=>a+b,0)/(d.jobs.length+4)}if(!best||d.w>best.w)best=d}return best}
  /* put a sheet that suits what is wanted at place i in the order. It is still a draw, and never a sheet from the last few */
@@ -1618,6 +1618,19 @@ SCENES.push(
  const sh=mkSheet('Rota',[150],[['title',XP(['Ward 7 rota, strong tea edition','Ward rota, please do not swap','Rota for the ward with the good biscuits'])],['hdr','Staff','Thu','Fri','Sat','Sun','Mon','Tue'],...N.map((x,i)=>['i'+i,x,...C[i]]),['dy','On days',...D.map(c=>n(c,/E|L/))],['nt','On nights',...D.map(c=>n(c,/N/))],['total','Total on shift'],['key','E early, L late, N night']]);
  return{sh,jobs:some([J.sum(area('total','total',1,6)),J.centre(area('hdr','total',1,6)),J.fill(area('hdr','total',3,4),bg,{strict:0}),J.bold(area('total','total',0,6)),opt(J.top(area('total','total',0,6))),opt(J.bold(area('hdr','hdr',0,6))),opt(J.size(area('title','title',0,0),16)),opt(J.italic(area('key','key',0,0))),opt(J.freeze('i0')),J.grid()],2)}}});
 
+/* ---- which three sheets the speedrun of the day has ----
+   One comes from each line, and each line moves on one place a day. So a kind of sheet stays away for at least a week
+   after its day. Sheets that look alike share a line, set apart, so they are never on the same day.
+   The first line is a different length, so that the same three rarely meet again. A new sheet needs a place here.
+   "Table" is the plain table, which has a different subject each time. */
+const DAYLINES=[
+ ['Timesheet','Cover','Schedule','Export','Gantt','Ledger','Rota','KPIs','Plan'],
+ ['Invoice','Actions','Quantities','Notes','Recipe','Run sheet','Stock','Inputs'],
+ ['Table','Regions','Handover','Forecast','Budget','Sections','Rollover','Summary']];
+/* the day comes as 20261230. XRN is already seeded with it, so everyone gets the three in the same order */
+const daySheets=day=>{const n=Math.floor(Date.UTC(Math.floor(day/1e4),Math.floor(day/100)%100-1,day%100)/864e5);
+ return xshuf(DAYLINES.map(L=>{const tab=L[n%L.length];return tab==='Table'?TPL[Math.floor(n/L.length)%TPL.length]:SCENES.find(q=>q.tab===tab)}))};
+
 </script>
 <script>
 /* Draws every frame. The same code paints the screen and the 1080x1920 clip, so clips always match play. */
@@ -2158,7 +2171,7 @@ const copy=o=>JSON.parse(JSON.stringify(o));
 const HOOK={excel:[['Fix this sheet','Keyboard only'],['No mouse','Just Excel shortcuts'],['Can you beat this?','Excel, no mouse']],race:[['Speedrun of the day','Three sheets, no mouse'],['Same three sheets','What’s your time?']],prace:[['Meeting Prep speedrun','18 questions, one clock'],['Same 18 questions','What’s your time?']],prep:[['Meeting prep','How many can you get?'],['Spot the mistake','Before I do']]};
 /* The two speedruns of the day. Raise v when the sheets or the questions change, so today's best is never a time on different ones.
    day is where today's best is saved, and end is what the end screen says by time. */
-const GOAL=3,ROUND=6,WRONG=5,DAILY={race:{v:4,day:'day',unit:'Sheet',end:[[60,'Excel speedrunner'],[90,'Seriously quick'],[130,'Great pace'],[1e9,'Run complete!']]},prace:{v:2,day:'pday',unit:'Round',end:[[50,'Totally meeting ready'],[75,'Sharp eyes, sharp words'],[110,'Great prep'],[1e9,'Run complete!']]}};
+const GOAL=3,ROUND=6,WRONG=5,DAILY={race:{v:5,day:'day',unit:'Sheet',end:[[60,'Excel speedrunner'],[90,'Seriously quick'],[130,'Great pace'],[1e9,'Run complete!']]},prace:{v:2,day:'pday',unit:'Round',end:[[50,'Totally meeting ready'],[75,'Sharp eyes, sharp words'],[110,'Great prep'],[1e9,'Run complete!']]}};
 const todays=m=>{const D=DAILY[m],b=S[D.day];return b&&b.d===today()&&b.v===D.v?b:null};
 /* everyone gets the same speedruns on the same day */
 const today=()=>{const d=new Date();return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
