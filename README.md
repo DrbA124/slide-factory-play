@@ -1,5 +1,5 @@
 # Slide factory
 
-Play: https://drba124.github.io/slide-factory-play/
+Play: https://slidefactory.win/
 
 Needs a computer with a keyboard.
