@@ -1,5 +1,5 @@
 # Slide factory
 
-Play: https://slidefactory.win/
+The game is at https://slidefactory.win/
 
-Needs a computer with a keyboard.
+This page only forwards old links there.
