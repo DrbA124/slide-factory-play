@@ -78,7 +78,7 @@ h1{font-size:clamp(44px,5.8vw,108px);line-height:.95;letter-spacing:-.035em;marg
       <button class="mode" data-mode="prep" style="--c:#a8442f"><span>Meeting Prep practice<small data-best="prep" data-t="Spot mistakes, finish buzzwords"></small></span><kbd>4</kbd></button>
       <button class="mode" id="cfgo" style="--c:#fffdf8;--t:#1d2430"><span>Settings<small id="cfgs"></small></span><kbd>S</kbd></button>
     </div>
-    <p class="foot"><span id="rank"></span><span>Version 30 Dec, 09:18</span><button class="cnt" id="cnt" hidden>Plays are counted anonymously. Details and off switch</button></p>
+    <p class="foot"><span id="rank"></span><span>Version 30 Dec, 09:20</span><button class="cnt" id="cnt" hidden>Plays are counted anonymously. Details and off switch</button></p>
     </div>
     <section id="cfg" aria-labelledby="cfgh" hidden>
     <div class="cfgt"><h1 id="cfgh">Settings</h1><button class="btn go" id="cfgx">Done (Esc)</button></div>
@@ -1638,7 +1638,7 @@ const daySheets=day=>{const n=Math.floor(Date.UTC(Math.floor(day/1e4),Math.floor
 /* the game's name, for everything drawn, the menu heading and the file names. Change it here */
 const GAME='Slide factory';
 const INK='#1d2430',PAPER='#fffdf8',MUS='#ffc53d',BRICK='#c4513b',XLG='#1f6f43',OK='#2fa866',MUTE='#6d6a63';
-const FIELD={excel:'#1f6f43',spot:'#c4513b',buzz:'#d9962b',prep:'#a8442f',race:'#173f5f',prace:'#54386b'};
+const FIELD={excel:'#1f6f43',spot:'#c4513b',buzz:'#d9962b',prep:'#a8442f',race:'#173f5f',prace:'#173f5f'};
 const clock=(t,d)=>{const m=Math.floor(t/60),x=t-m*60;return m+':'+(d?(Math.floor(x*10)/10).toFixed(1).padStart(4,'0'):String(Math.floor(x)).padStart(2,'0'))},gap=d=>(d<0?'−':'+')+Math.abs(d).toFixed(1);
 const ARCH='Archivo, system-ui, sans-serif',HAND="'Patrick Hand', cursive",CAL="Calibri, Carlito, Arial, sans-serif";
 const fo=(w,s,f)=>`${w} ${s}px ${f||ARCH}`;
@@ -1687,6 +1687,13 @@ function stepItems(s){const I=[],press=s.next&&s.st==='now'?()=>G.press(s.next,t
 /* ================= the music's part in the picture ================= */
 /* how far the music has gone from training video (0) to rock (1) */
 const heat=()=>{const k=G.look;if(!k)return 0;return k.k==='rock'?ease(k.a/.25):k.k==='morph'?cl(k.a/3.4,0,1)*.55*(RM.matches?1:.55+.45*Math.sin(G.T*24)):0},thump=()=>RM.matches||!G.look?0:G.look.beat;
+function backdrop(c,W,H,col,L){const h=heat(),b=thump();c.fillStyle=col;c.fillRect(0,0,W,H);
+ /* faint spreadsheet lines, drifting */
+ const g=108,o=RM.matches?0:G.T*9%g;c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=2;c.beginPath();for(let x=g-o;x<W;x+=g){c.moveTo(x,0);c.lineTo(x,H)}for(let y=g-o/2;y<H;y+=g/2){c.moveTo(0,y);c.lineTo(W,y)}c.stroke();
+ if(b>.03&&!h){c.fillStyle=`rgba(255,255,255,${(b*.05).toFixed(3)})`;c.fillRect(0,0,W,H)}if(L.port)city(c,W,H,1);
+ if(h<=0)return;c.save();c.globalAlpha=h;c.fillStyle='#1b0b10';c.fillRect(0,0,W,H);
+ c.globalCompositeOperation='lighter';const n=L.port?5:7;for(let i=0;i<n;i++){const x=W*(i+.5)/n,sw=RM.matches?0:Math.sin(G.T*(1.1+i*.17)+i*1.9)*W*.16,wd=W*(L.port?.17:.085),a=(.16+.34*b)*h,G_=c.createLinearGradient(0,0,0,H);G_.addColorStop(0,['#ff3b1f','#ffb01f','#ff2f6d'][i%3]);G_.addColorStop(1,'#00000000');c.globalAlpha=a;c.fillStyle=G_;c.beginPath();c.moveTo(x-14,-10);c.lineTo(x+14,-10);c.lineTo(x+sw+wd,H);c.lineTo(x+sw-wd,H);c.fill()}
+ c.restore();}
 /* the streak meter: fills towards the top multiplier */
 function meter(c,x,y,w,h){const k=cl(G.warm||0,0,1),n=G.run.combo;c.fillStyle='rgba(0,0,0,.28)';rr(c,x,y,w,h,h/2);c.fill();if(k>.01){c.fillStyle=n>=15?'#ff7a45':n>=9?'#ffa03d':n>=5?MUS:'#ffffff';if(n>=9&&thump()>.1){c.save();c.shadowColor=c.fillStyle;c.shadowBlur=24*thump();rr(c,x,y,Math.max(h,w*k),h,h/2);c.fill();c.restore()}else{rr(c,x,y,Math.max(h,w*k),h,h/2);c.fill()}}c.fillStyle='rgba(13,18,26,.45)';for(const q of[5,9])c.fillRect(x+w*q/15-1.5,y,3,h)}
 
@@ -1935,15 +1942,15 @@ function effects(c,W,H,L){const R=G.run,main=L.main,mid=[main.x+main.w/2,main.y+
 
 function wrongBanner(c,L,q){qBanner(c,L.banner,L,'Not quite. Here’s why',q.pen?`${q.pen} seconds added. The clock is stopped while you read`:'The clock is stopped while you read',true)}
 /* ================= whole frames ================= */
-/* the rooftops behind the menu's demo */
+/* the rooftops behind vertical games and the menu's demo */
 const CITY=new Path2D('M14 70V52h22v-9h16v14h18V38h14v32zM96 70V46h20v-8h12v32zM140 70V30l6-8 6 8v40zM160 70V50c0-14 26-14 26 0v20zM196 70V44h28v26zM236 70V56h18V42h20v28zM286 70L310 10L322 70zM330 70V48h24v-6h14v28zM370 70V54h16v16z');
 function city(c,W,H,h){c.save();const s=W/400;c.translate(0,H-70*s*h);c.scale(s,s*h);c.fillStyle='rgba(0,0,0,.2)';c.fill(CITY);c.restore()}
 function drawStage(c,W,H,live){LIVE=!!live;const R=G.run,mode=R.now,L=layout(W,H,mode);
- factory(c,W,H,FIELD[R.mode],{slot:L.slot});
- if(R.state==='end'){endCard(c,W,H,L);if(L.slot)slot(c,L);LIVE=false;return}
+ if(R.state==='end'){factory(c,W,H,L.slot);endCard(c,W,H,L);if(L.slot)slot(c,L);LIVE=false;return}
+ backdrop(c,W,H,R.kind==='race'?FIELD[R.mode]:FIELD[mode],L);
  const MY=L.cam?(L.y0+L.y1)/2:H/2;
  c.save();const sk=G.T-(G.shake||-9);if(sk<.35&&!RM.matches)c.translate(Math.sin(sk*70)*16*(1-sk/.35),Math.cos(sk*55)*7*(1-sk/.35));
- if(L.port){plate(c,L.hud.x-22,L.hud.y-30,L.hud.w+44,L.hud.h+(L.cam?32:38));hud(c,L.hud);keysCard(c,L.keys,false);nameplate(c,W/2,L.name-(L.cam&&!L.slot.top?10:0),L.cam?42:58,W-160)}else{const b=L.side;plate(c,b.x-14,b.y-14,b.w+28,b.h+28);side(c,b)};
+ if(L.port){hud(c,L.hud);keysCard(c,L.keys,false);txt(c,G.S.handle||GAME,W/2,L.name,{f:HAND,w:400,s:L.cam?46:58,al:'center',base:'middle',col:'#fff',max:W-120})}else side(c,L.side);
  if(mode==='excel'){if(R.combo>=9){const b=L.main,p=RM.matches?.6:.35+.65*thump();c.strokeStyle=`rgba(255,${R.combo>=15?122:176},61,${p})`;c.lineWidth=14;rr(c,b.x-5,b.y-5,b.w+10,b.h+10,20);c.stroke()}excelMain(c,L.main,L);excelBanner(c,L.banner,L)}
  if(mode==='spot'){spotMain(c,L.main,L);const q=R.q;q&&q.st==='wrong'?wrongBanner(c,L,q):qBanner(c,L.banner,L,'What’s wrong with this slide?',G.touch?'Tap it':'Press 1 to 6, or click it')}
  if(mode==='buzz'){buzzMain(c,L.main,L);const q=R.q;q&&q.st==='wrong'?wrongBanner(c,L,q):qBanner(c,L.banner,L,q&&q.st==='right'?'That’s the one!':'Finish the buzzword',G.touch?'Tap the missing word':'Press 1 to 4')}
@@ -2059,11 +2066,9 @@ function logo(c,x,y,h){const k=h/LOGO.h,L=LOGO;L.p??=new Path2D(L.words);L.roof?
 
 </script>
 <script>
-/* The factory behind the game: the wall, windows, lamps, belt and press. Also the end screen and the picture you can post.
-   Everything lights up with a streak. factoryLit() is how far along that is, from 0 to 1. */
+/* The factory behind the end screen and the picture you can post: the wall, windows, lamps, belt and press.
+   Runs keep the plain backdrop() in stage.js, because the owner found this too busy to play in front of. */
 const FAC={rest:{},belt:0,seen:0};
-/* a streak starts to show at 3 in a row and is fully lit at 10. Rock lights it all the way */
-const factoryLit=()=>{const R=G.run;if(!R)return 0;return R.state==='end'?1:Math.max(heat(),ease(cl(((G.warm||0)*15-2)/8,0,1)))};
 const inked=(c,w)=>{c.strokeStyle=INK;c.lineWidth=w||5;c.lineJoin=c.lineCap='round';c.stroke()};
 const box=(c,x,y,w,h,f,r)=>{c.beginPath();c.roundRect(x,y,w,h,r||0);c.fillStyle=f;c.fill();inked(c)};
 function cog(c,x,y,r,f,n,turn){c.beginPath();for(let i=0;i<n*4;i++){const a=(i-.5)/(n*4)*Math.PI*2+turn,q=i%4<2?r:r*.8;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fillStyle=f;c.fill();inked(c);c.beginPath();c.arc(x,y,r*.32,0,7);c.fillStyle=INK;c.fill()}
@@ -2074,30 +2079,29 @@ function page(c,x,y,w,i,neat){const h=w*.68,q=(a,b,ww,hh,f)=>{c.fillStyle=f;c.fi
   else{q(.16,.1,.62,.13,'#e0309a');[.5,.2,.62,.34].forEach((k,j)=>q(.42+j*.13,.88-k,.09,k,['#00d5ff','#ff9d00','#7dff3a','#e0309a'][j]));q(.08,.4,.26,.06,'#b9b2a2');q(.16,.56,.2,.1,'#b9b2a2');q(.05,.76,.3,.05,'#b9b2a2')}}
  else{if(neat)q(.015,.02,.97,.19,XLG);for(let j=1;j<4;j++){q(j/4,.2,.015,.78,'#cfd8d2');q(.015,.2+j*.2,.97,.02,'#cfd8d2')}if(neat)q(.27,.63,.46,.15,MUS);else{q(.02,.22,.22,.17,'#00e5ff');q(.27,.42,.22,.17,'#6dff2e');q(.52,.62,.46,.17,'#ffef1f');q(.27,.8,.22,.16,'#ff5ad2')}}
  c.restore()}
-/* the parts that never move are drawn once for each size and colour, unlit and lit, then faded between */
-function still(W,H,col,lit,o){const id=[W|0,H|0,col,lit,o.duct].join();if(FAC.rest[id])return FAC.rest[id];const ks=Object.keys(FAC.rest);if(ks.length>7)for(const k of ks)delete FAC.rest[k];
- const v=document.createElement('canvas');v.width=Math.ceil(W);v.height=Math.ceil(H);const c=v.getContext('2d',{alpha:false}),tall=H>W;c.fillStyle=lit?'#e8892b':col;c.fillRect(0,0,W,H);
+/* the parts that never move are drawn once for each size */
+function still(W,H,duct){const id=[W|0,H|0,duct].join();if(FAC.rest[id])return FAC.rest[id];const ks=Object.keys(FAC.rest);if(ks.length>7)for(const k of ks)delete FAC.rest[k];
+ const v=document.createElement('canvas');v.width=Math.ceil(W);v.height=Math.ceil(H);const c=v.getContext('2d',{alpha:false}),tall=H>W;c.fillStyle='#e8892b';c.fillRect(0,0,W,H);
  c.fillStyle='rgba(0,0,0,.07)';for(let i=0;i<W*H/16000;i++){const x=Math.floor(rnd(5,i)*W/64)*64,y=Math.floor(rnd(9,i)*H/30)*30;rr(c,x,y,56,22,3);c.fill()}
- const n=tall?3:6,ww=W/(n+.6);for(let i=0;i<n;i++){const x=ww*.42+i*ww,y=H*.13,w=ww*.76,h=H*(tall?.3:.42);c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+w/2);c.arc(x+w/2,y+w/2,w/2,Math.PI,0);c.lineTo(x+w,y+h);c.closePath();c.fillStyle=lit?'#fff0b8':'#bfe3df';c.fill();inked(c);c.beginPath();c.moveTo(x+w/2,y);c.lineTo(x+w/2,y+h);c.moveTo(x,y+w/2);c.lineTo(x+w,y+w/2);c.moveTo(x,y+h*.75);c.lineTo(x+w,y+h*.75);inked(c)}
- box(c,-10,o.duct,W+20,34,'#8fa3a6');for(let x=90;x<W;x+=230)box(c,x,o.duct-7,22,48,'#6f8487',4);
+ const n=tall?3:6,ww=W/(n+.6);for(let i=0;i<n;i++){const x=ww*.42+i*ww,y=H*.13,w=ww*.76,h=H*(tall?.3:.42);c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+w/2);c.arc(x+w/2,y+w/2,w/2,Math.PI,0);c.lineTo(x+w,y+h);c.closePath();c.fillStyle='#fff0b8';c.fill();inked(c);c.beginPath();c.moveTo(x+w/2,y);c.lineTo(x+w/2,y+h);c.moveTo(x,y+w/2);c.lineTo(x+w,y+w/2);c.moveTo(x,y+h*.75);c.lineTo(x+w,y+h*.75);inked(c)}
+ box(c,-10,duct,W+20,34,'#8fa3a6');for(let x=90;x<W;x+=230)box(c,x,duct-7,22,48,'#6f8487',4);
  return FAC.rest[id]=v}
 /* A slot for a face cam takes its share, and the factory fits the rest */
-function factory(c,W,H0,col,o={}){let H=H0;c.save();if(o.slot){H=H0-o.slot.h;if(o.slot.top)c.translate(0,o.slot.h);c.beginPath();c.rect(0,0,W,H);c.clip()}
- const k=o.lit??factoryLit(),h=o.lit==null?heat():0,b=thump(),tall=H>W,mv=!RM.matches,by=H*(tall?.93:.8),duct=o.slot?-6:H*.035,s_={duct};
- /* the belt has its own clock, because a streak speeds it up. The screen and the clip share it */
- const d=G.T-FAC.seen;if(d){FAC.seen=G.T;if(mv&&d>0&&d<.2)FAC.belt+=d*(38+k*190)}
- if(k<1)c.drawImage(still(W,H,col,0,s_),0,0,W,H);if(k>0){c.globalAlpha=k;c.drawImage(still(W,H,col,1,s_),0,0,W,H);c.globalAlpha=1}
- if(h>0){c.fillStyle=`rgba(27,11,16,${.5*h})`;c.fillRect(0,0,W,H)}
- /* lamps. Their beams swing once the rock starts */
- const n=tall?2:4,ly=duct+34;for(let i=0;i<n;i++){const x=W*(i+.5)/n,sw=mv&&h?Math.sin(G.T*(1.1+i*.17)+i*1.9)*W*.12*h:0;
-  if(k>0){c.save();c.globalAlpha=k*(.32+.3*b);c.fillStyle=h>.5?['#ff5a2a','#ffb01f','#ff4f7d'][i%3]:'#fff3bf';c.beginPath();c.moveTo(x-34,ly+66);c.lineTo(x-190+sw,by);c.lineTo(x+190+sw,by);c.lineTo(x+34,ly+66);c.fill();c.restore()}
-  c.beginPath();c.moveTo(x,ly);c.lineTo(x,ly+36);inked(c);c.beginPath();c.moveTo(x-42,ly+68);c.quadraticCurveTo(x-36,ly+34,x,ly+34);c.quadraticCurveTo(x+36,ly+34,x+42,ly+68);c.closePath();c.fillStyle=MUS;c.fill();inked(c);c.beginPath();c.arc(x,ly+72,13,0,7);c.fillStyle=k>.5?'#fff':'#f3e6b5';c.fill();inked(c)}
+function factory(c,W,H0,slot){let H=H0;c.save();if(slot){H=H0-slot.h;if(slot.top)c.translate(0,slot.h);c.beginPath();c.rect(0,0,W,H);c.clip()}
+ const tall=H>W,mv=!RM.matches,by=H*(tall?.93:.8),duct=slot?-6:H*.035;
+ /* the belt has its own clock, which the screen and the clip share */
+ const d=G.T-FAC.seen;if(d){FAC.seen=G.T;if(mv&&d>0&&d<.2)FAC.belt+=d*228}
+ c.drawImage(still(W,H,duct),0,0,W,H);
+ /* lamps */
+ const n=tall?2:4,ly=duct+34;for(let i=0;i<n;i++){const x=W*(i+.5)/n;
+  c.save();c.globalAlpha=.32;c.fillStyle='#fff3bf';c.beginPath();c.moveTo(x-34,ly+66);c.lineTo(x-190,by);c.lineTo(x+190,by);c.lineTo(x+34,ly+66);c.fill();c.restore();
+  c.beginPath();c.moveTo(x,ly);c.lineTo(x,ly+36);inked(c);c.beginPath();c.moveTo(x-42,ly+68);c.quadraticCurveTo(x-36,ly+34,x,ly+34);c.quadraticCurveTo(x+36,ly+34,x+42,ly+68);c.closePath();c.fillStyle=MUS;c.fill();inked(c);c.beginPath();c.arc(x,ly+72,13,0,7);c.fillStyle='#fff';c.fill();inked(c)}
  /* the belt. A page passes under the press every step */
  const w=tall?150:190,ph=w*.68,step=tall?300:330,px=W*(tall?.6:.71),off=FAC.belt%(step*2);
  c.fillStyle='rgba(29,36,48,.35)';c.fillRect(0,by+58,W,H-by);
- let near=1e9;for(let i=-2,x;(x=i*step+off)<W+w;i++){const m=x+w/2-px;if(Math.abs(m)<Math.abs(near))near=m;if(k>.05&&mv){c.globalAlpha=k*.85;c.strokeStyle='#fff';c.lineWidth=8;c.lineCap='round';c.beginPath();for(const[a,yy]of[[90,90],[120,56],[80,24]]){c.moveTo(x-a,by-yy);c.lineTo(x-a+64,by-yy)}c.stroke();c.globalAlpha=1}page(c,x,by-ph-3,w,((i%2)+2)%2,m>0)}
+ let near=1e9;for(let i=-2,x;(x=i*step+off)<W+w;i++){const m=x+w/2-px;if(Math.abs(m)<Math.abs(near))near=m;if(mv){c.globalAlpha=.85;c.strokeStyle='#fff';c.lineWidth=8;c.lineCap='round';c.beginPath();for(const[a,yy]of[[90,90],[120,56],[80,24]]){c.moveTo(x-a,by-yy);c.lineTo(x-a+64,by-yy)}c.stroke();c.globalAlpha=1}page(c,x,by-ph-3,w,((i%2)+2)%2,m>0)}
  const down=ease(1-Math.abs(near)/70),top=by-ph-3,py=top-74-(1-down)*(tall?90:130);box(c,px-52,duct+34,104,Math.max(10,py-duct-34),'#5e7376');box(c,px-96,py,192,66,BRICK,10);
- if(k>.05&&mv&&near>0&&near<150){const a=near/150;for(let i=0;i<16;i++){const an=-Math.PI*(i+.5)/16,q=70+a*(90+rnd(3,i)*120);c.save();c.globalAlpha=k*(1-a);c.translate(px+Math.cos(an)*q*1.3,top+Math.sin(an)*q*.7+a*a*60);c.rotate(i+a*5);c.fillStyle=[MUS,'#fff','#ff7a45'][i%3];c.fillRect(-8,-8,16,16);c.restore()}}
+ if(mv&&near>0&&near<150){const a=near/150;for(let i=0;i<16;i++){const an=-Math.PI*(i+.5)/16,q=70+a*(90+rnd(3,i)*120);c.save();c.globalAlpha=1-a;c.translate(px+Math.cos(an)*q*1.3,top+Math.sin(an)*q*.7+a*a*60);c.rotate(i+a*5);c.fillStyle=[MUS,'#fff','#ff7a45'][i%3];c.fillRect(-8,-8,16,16);c.restore()}}
  c.beginPath();c.rect(-20,by,W+40,58);c.fillStyle='#39424f';c.fill();inked(c);const turn=FAC.belt/19;for(let x=20;x<W+40;x+=72){c.beginPath();c.arc(x,by+29,19,0,7);c.fillStyle='#cdd3d6';c.fill();inked(c);c.beginPath();c.moveTo(x-Math.cos(turn)*9,by+29-Math.sin(turn)*9);c.lineTo(x+Math.cos(turn)*9,by+29+Math.sin(turn)*9);inked(c,6)}
  if(!tall){cog(c,W*.05,by-34,74,BRICK,10,FAC.belt/140);cog(c,W*.05+112,by-10,48,MUS,8,-FAC.belt/92)}
  c.restore()}
@@ -2120,12 +2124,12 @@ function endCard(c,W,H,L){const R=G.run,a=G.T-R.st,P=L.port,K=L.cam,race=R.kind=
  else rows.forEach(([l,v,g],i)=>{const m=q+rh*.5;if(i){c.fillStyle='#e6dfd0';c.fillRect(X,q,iw,2)}txt(c,l,X,m,{w:600,s:38*u,base:'middle',max:iw*.56});const vw=txt(c,v,X+iw,m,{w:800,s:42*u,al:'right',base:'middle',max:iw*.24});if(g!=null)txt(c,gap(g),X+iw-vw-22,m,{w:800,s:34*u,al:'right',base:'middle',col:g<0?'#17603a':'#a8442f'});q+=rh});
  /* how far to the next rank. It fills from where the run started */
  {const r=R.rank,m=q+rank*.62,z=30*u,A=txt(c,r.name,X,m,{w:800,s:z,base:'middle'}),t=r.next?`${r.left.toLocaleString('en-GB')} points to ${r.next}`:'Top rank';c.font=fo(700,z);const B=c.measureText(t).width;txt(c,t,X+iw,m,{w:700,s:z,al:'right',base:'middle',col:MUTE});const bx=X+A+20,ww=iw-A-B-40;if(ww>40){c.fillStyle='#e6dfd0';rr(c,bx,m-9*u,ww,18*u,9*u);c.fill();const f=r.from+(r.to-r.from)*k;if(f>.01){c.fillStyle=MUS;rr(c,bx,m-9*u,Math.max(18*u,ww*f),18*u,9*u);c.fill()}}}
- if(ba){const P2=P?(iw+pad*2-24)/2:600,X1=P?x:x+bw+60,Y1=P?y+bh+80:y+62,room=P?(K?L.y1-26:H-430)-Y1:0,h=P?Math.min(P2*.78,room):Math.min(P2*.52,(bh-150)/2);if(h>120)[['Before',ba.before,X1,Y1,BRICK],['After',ba.after,P?X1+P2+24:X1,P?Y1:Y1+h+76,OK]].forEach(([l,s,sx,sy,col])=>{card(c,sx,sy,P2,h,{r:10,fill:'#fff',line:5});c.save();drawSheet(c,s,sx+4,sy+4,P2-8,h-8,{cut:1});c.restore();c.fillStyle=col;rr(c,sx,sy-58,150,50,10);c.fill();txt(c,l,sx+75,sy-32,{w:800,s:34,al:'center',base:'middle',col:'#fff'})})}
- if(P&&G.S.handle)nameplate(c,W/2,K?L.name:H-350,K?46:58,W-160);
+ let low=y+bh;if(ba){const P2=P?(iw+pad*2-24)/2:600,X1=P?x:x+bw+60,Y1=P?y+bh+80:y+62,room=P?(K?L.y1-26:H-620)-Y1:0,h=P?Math.min(P2*.78,room):Math.min(P2*.52,(bh-150)/2);if(h>120)low=Y1+h;if(h>120)[['Before',ba.before,X1,Y1,BRICK],['After',ba.after,P?X1+P2+24:X1,P?Y1:Y1+h+76,OK]].forEach(([l,s,sx,sy,col])=>{card(c,sx,sy,P2,h,{r:10,fill:'#fff',line:5});c.save();drawSheet(c,s,sx+4,sy+4,P2-8,h-8,{cut:1});c.restore();c.fillStyle=col;rr(c,sx,sy-58,150,50,10);c.fill();txt(c,l,sx+75,sy-32,{w:800,s:34,al:'center',base:'middle',col:'#fff'})})}
+ /* under the cards, clear of the buttons */if(P&&G.S.handle)nameplate(c,W/2,K?L.name:low+74,K?46:58,W-160);
  effects(c,W,H,L)}
 
 /* ================= the picture to post, 1080x1920 ================= */
-function resultPicture(c,R,date,site){const W=1080,H=1920,race=R.kind==='race',x=80,w=W-160;factory(c,W,H,FIELD[R.mode],{lit:1});
+function resultPicture(c,R,date,site){const W=1080,H=1920,race=R.kind==='race',x=80,w=W-160;factory(c,W,H);
  {const h=130,lw=h*LOGO.w/LOGO.h;card(c,(W-lw)/2-38,196,lw+76,h+44,{r:28,line:6,sh:0});logo(c,(W-lw)/2,218,h)}
  const rows=race?R.bars:R.stats,bh=690+(race?0:20)+rows.length*76-90,y=380;card(c,x,y,w,bh,{r:28,line:6,sh:12});const X=x+58,iw=w-116;
  txt(c,{race:'Excel speedrun',prace:'Meeting Prep speedrun',excel:'Excel shortcuts',prep:'Meeting Prep'}[R.mode],X,y+82,{w:800,s:54,base:'middle',max:iw});txt(c,date+(R.now==='excel'?'. No mouse.':''),X,y+144,{w:600,s:38,base:'middle',col:MUTE,max:iw});
@@ -2165,11 +2169,11 @@ return{can,
 /* The run loop, keyboard, scoring, clip recorder and menus. */
 {
 const $=s=>document.querySelector(s),KEY='slideFactory.v3';
-const DEF={best:{},xp:0,hints:false,track:'mix',cam:'bottom',day:{},sound:true,rec:true,len:0,view:'wide',handle:'',stats:true,cfg:2,skills:{}};
+const DEF={best:{},xp:0,hints:false,track:'mix',cam:'off',day:{},sound:true,rec:true,len:0,view:'wide',handle:'',stats:true,cfg:3,skills:{}};
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const S={...DEF,...saved,best:{...(saved.best||{})}};if(saved.music===false&&!saved.track)S.track='off';delete S.music;
-/* older saves: a space for a face cam */
-if(!saved.cfg&&S.cam==='off')S.cam='bottom';/* and practice has no time limit unless one is chosen after this */if((saved.cfg||0)<2)S.len=0;S.cfg=2;delete S.coach;delete S.fs;
+/* older saves: practice has no time limit unless one is chosen after this */
+if((saved.cfg||0)<2)S.len=0;/* the space for a face cam used to be at the bottom for everyone, so a save cannot say who chose it. It is off until chosen after this */if((saved.cfg||0)<3&&S.cam==='bottom')S.cam='off';S.cfg=3;delete S.coach;delete S.fs;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const RANKS=[[0,'Analyst'],[10000,'Associate'],[40000,'Manager'],[120000,'Partner']];
 const rankOf=x=>RANKS.filter(r=>x>=r[0]).pop();
